@@ -10,6 +10,8 @@ export type Quality = 'auto' | 'rendah' | 'sedang' | 'tinggi'
 export type CamMode = 'orbit' | 'walk'
 
 export interface FlyRequest { pos: V3; target: V3; nonce: number; instant?: boolean }
+/** Permintaan menyorot perangkat. ids null = tampilan menyeluruh. */
+export interface FocusRequest { ids: string[] | null; nonce: number; instant?: boolean }
 
 export interface MissionProgress { done: boolean; best: number; attempts: number }
 
@@ -23,6 +25,9 @@ interface State {
   layer: Layer
   camMode: CamMode
   fly: FlyRequest | null
+  focus: FocusRequest | null
+  /** Perangkat yang dibuat transparan sementara karena menghalangi pandangan. */
+  faded: string[]
   zoomNonce: { dir: 1 | -1; nonce: number } | null
   reducedMotion: boolean
   systemReducedMotion: boolean
@@ -53,6 +58,8 @@ interface State {
   togglePanel: (p: PanelId) => void
   setLayer: (l: Layer) => void
   flyTo: (pos: V3, target: V3, instant?: boolean) => void
+  focusOn: (ids: string | string[] | null, opts?: { instant?: boolean }) => void
+  setFaded: (ids: string[]) => void
   zoom: (dir: 1 | -1) => void
   setCamMode: (m: CamMode) => void
   setReducedMotion: (v: boolean) => void
@@ -100,6 +107,8 @@ export const useStore = create<State>((set, get) => ({
   layer: 'none',
   camMode: 'orbit',
   fly: null,
+  focus: null,
+  faded: [],
   zoomNonce: null,
   reducedMotion: settings.reducedMotion ?? false,
   systemReducedMotion: false,
@@ -124,16 +133,18 @@ export const useStore = create<State>((set, get) => ({
   select: (id, opts = {}) => {
     const { fly = true, panel = true } = opts
     set({ selected: id, selectedUnit: null, ...(panel ? { panel: id ? 'device' : get().panel === 'device' ? 'none' : get().panel } : {}) })
-    if (id && fly) {
-      const d = DEVICE_MAP[id]
-      if (d) get().flyTo(d.view.pos, d.view.target)
-    }
+    if (id && fly && DEVICE_MAP[id]) get().focusOn(id)
   },
   selectUnit: (id) => set({ selectedUnit: id }),
   setPanel: (p) => set({ panel: p }),
   togglePanel: (p) => set({ panel: get().panel === p ? 'none' : p }),
   setLayer: (l) => set({ layer: l }),
   flyTo: (pos, target, instant) => set({ fly: { pos, target, nonce: Math.random(), instant }, camMode: 'orbit' }),
+  focusOn: (ids, opts = {}) => {
+    const list = ids === null ? null : (Array.isArray(ids) ? ids : [ids]).filter((i) => DEVICE_MAP[i])
+    set({ focus: { ids: list && list.length ? list : null, nonce: Math.random(), instant: opts.instant }, camMode: 'orbit' })
+  },
+  setFaded: (ids) => { const cur = get().faded; if (cur.length !== ids.length || cur.some((c, i) => c !== ids[i])) set({ faded: ids }) },
   zoom: (dir) => set({ zoomNonce: { dir, nonce: Math.random() } }),
   setCamMode: (m) => set({ camMode: m }),
   setReducedMotion: (v) => { set({ reducedMotion: v }); persistSettings(get()) },

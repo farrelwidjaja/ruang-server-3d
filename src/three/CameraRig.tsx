@@ -7,9 +7,51 @@ import gsap from 'gsap'
 import { useStore, isReduced } from '../state/store.ts'
 import { OVERVIEW } from '../data/devices.ts'
 import { walkInput, walkState, moveWithCollision, camRuntime } from './walk.ts'
+import { computeFrame, viewOffsetFor, type Rect } from './framing.ts'
 
-const MIN_D = 2.2
-const MAX_D = 26
+/** Seluruh ruangan ditambah generator dan gardu PLN di luar. */
+const OVERVIEW_BOX = new THREE.Box3(new THREE.Vector3(-7.2, 0, -5.6), new THREE.Vector3(10.5, 2.6, 5.6))
+
+/** Bagian kanvas yang tidak tertutup panel, kartu tur, atau tombol. */
+export function freeRect(W: number, H: number): Rect {
+  const st = useStore.getState()
+  const stage = document.querySelector('.stage')
+  const top = stage ? stage.getBoundingClientRect().top : 0
+  const mobile = window.innerWidth < 720
+  let x0 = 0
+  let y0 = 0
+  let x1 = W
+  let y1 = mobile ? H : H - 72
+  const panelOpen = st.panel !== 'none' && !st.tour.active
+  if (panelOpen) {
+    if (mobile) y1 = Math.min(y1, window.innerHeight * 0.44 - top - 6)
+    else {
+      const pw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-w')) || 420
+      x1 = Math.min(x1, W - pw)
+    }
+  }
+  const tour = document.querySelector('.tour-card')
+  if (tour) y1 = Math.min(y1, tour.getBoundingClientRect().top - top - 8)
+  if (mobile) {
+    for (const sel of ['.viewctl', '.back-mission']) {
+      const el = document.querySelector(sel)
+      if (el) y0 = Math.max(y0, el.getBoundingClientRect().bottom - top + 6)
+    }
+    const mini = document.querySelector('.minimap')
+    if (mini) y0 = Math.max(y0, mini.getBoundingClientRect().bottom - top + 6)
+    if (st.layer !== 'none' && !panelOpen && !tour) {
+      const lb = document.querySelector('.layerbar')
+      if (lb) y1 = Math.min(y1, lb.getBoundingClientRect().top - top - 6)
+    }
+  }
+  // jangan sampai terlalu sempit
+  if (y1 - y0 < 140) { y0 = Math.max(0, y1 - 140) }
+  if (x1 - x0 < 160) x0 = Math.max(0, x1 - 160)
+  return { x0, y0, x1, y1 }
+}
+
+const MIN_D = 1.6
+const MAX_D = 34
 const EYE = 1.6
 
 export function CameraRig() {
@@ -19,12 +61,82 @@ export function CameraRig() {
   const zoomReq = useStore((s) => s.zoomNonce)
   const camMode = useStore((s) => s.camMode)
   const tween = useRef<gsap.core.Timeline | null>(null)
+  const focusReq = useStore((s) => s.focus)
+  const panelOpen = useStore((s) => s.panel !== 'none' && !s.tour.active)
+  const tourActive = useStore((s) => s.tour.active)
+  const tourStep = useStore((s) => s.tour.step)
+  const size = useThree((s) => s.size)
+  const scene = useThree((s) => s.scene)
+  const offset = useRef({ x: 0, y: 0 })
+
+  const applyOffset = () => {
+    const persp = camera as THREE.PerspectiveCamera
+    const { width, height } = size
+    if (Math.abs(offset.current.x) < 0.5 && Math.abs(offset.current.y) < 0.5) persp.clearViewOffset()
+    else persp.setViewOffset(width, height, offset.current.x, offset.current.y, width, height)
+    persp.updateProjectionMatrix()
+  }
+  const offsetTween = useRef<gsap.core.Tween | null>(null)
+  const moveOffset = (to: { x: number; y: number }, instant: boolean) => {
+    offsetTween.current?.kill()
+    if (instant) { offset.current = { ...to }; applyOffset(); return }
+    offsetTween.current = gsap.to(offset.current, { x: to.x, y: to.y, duration: 1.1, ease: 'power2.inOut', onUpdate: applyOffset })
+  }
+
+  // tata letak berubah (panel, kartu tur, ukuran layar): geser pusat pandang ke area yang masih terbuka
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (walkState.active) return
+      moveOffset(viewOffsetFor(size.width, size.height, freeRect(size.width, size.height)), isReduced())
+    }, 90)
+    return () => clearTimeout(t)
+  }, [size.width, size.height, panelOpen, tourActive, tourStep]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // sorot perangkat: hitung sudut yang tidak terhalang, lalu terbang ke sana
+  useEffect(() => {
+    if (!focusReq) return
+    const t = window.setTimeout(() => {
+      const c = controls.current
+      if (!c) return
+      const persp = camera as THREE.PerspectiveCamera
+      if (persp.fov !== 50) { persp.fov = 50; persp.updateProjectionMatrix() }
+      const { width: W, height: H } = size
+      const free = freeRect(W, H)
+      const overview = !focusReq.ids
+      const res = computeFrame({
+        scene, fov: 50, W, H, free,
+        ids: focusReq.ids ?? [],
+        box: overview ? OVERVIEW_BOX : undefined,
+        prefer: overview ? OVERVIEW : undefined,
+        fill: overview ? 0.94 : focusReq.ids!.length > 1 ? 0.8 : 0.62,
+        avoid: !overview,
+      })
+      const pos = res?.pos ?? OVERVIEW.pos
+      const target = res?.target ?? OVERVIEW.target
+      useStore.getState().setFaded(res?.fade ?? [])
+      const instant = !!focusReq.instant || isReduced()
+      moveOffset(viewOffsetFor(W, H, free), instant)
+      tween.current?.kill()
+      if (instant) {
+        camera.position.set(...pos)
+        c.target.set(...target)
+        c.update()
+        return
+      }
+      const tl = gsap.timeline({ onUpdate: () => c.update() })
+      tl.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: 1.1, ease: 'power2.inOut' }, 0)
+      tl.to(c.target, { x: target[0], y: target[1], z: target[2], duration: 1.1, ease: 'power2.inOut' }, 0)
+      tween.current = tl
+    }, 90)
+    return () => clearTimeout(t)
+  }, [focusReq]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // posisi awal
   useEffect(() => {
     camera.position.set(...OVERVIEW.pos)
     controls.current?.target.set(...OVERVIEW.target)
     controls.current?.update()
+    useStore.getState().focusOn(null, { instant: true })
   }, [camera])
 
   // terbang mulus ke perangkat
@@ -83,6 +195,10 @@ export function CameraRig() {
     if (camMode === 'walk') {
       tween.current?.kill()
       walkState.active = true
+      useStore.getState().setFaded([])
+      offsetTween.current?.kill()
+      offset.current = { x: 0, y: 0 }
+      applyOffset()
       persp.fov = 62
       persp.updateProjectionMatrix()
     } else {

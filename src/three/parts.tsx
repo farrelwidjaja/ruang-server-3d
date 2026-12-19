@@ -5,7 +5,7 @@ import { useStore } from '../state/store.ts'
 export function HitBox({ id, size, position = [0, 0, 0] }: { id: string; size: [number, number, number]; position?: [number, number, number] }) {
   const on = useStore((s) => s.selected === id || s.highlight === id)
   return (
-    <mesh position={position} userData={{ noDim: true }}>
+    <mesh position={position} userData={{ noDim: true, hitFor: id }}>
       <boxGeometry args={size} />
       <meshBasicMaterial colorWrite={false} depthWrite={false} />
       {on && <Outlines thickness={4} screenspace color="#ff7a1a" />}

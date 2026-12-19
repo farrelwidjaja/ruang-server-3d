@@ -8,7 +8,7 @@ import { SMOKE_POINTS, CCTV_DEF } from '../data/layout.ts'
 export { SMOKE_POINTS, CCTV_DEF }
 import { Selectable } from './Selectable.tsx'
 import { Box, Cyl, HitBox } from './parts.tsx'
-import { grilleTexture, upsScreenTexture, nocScreenTexture, signTexture, type ScreenData } from './textures.ts'
+import { grilleTexture, upsScreenTexture, nocScreenTexture, signTexture, perforatedTileTexture, switchFaceTexture, type ScreenData } from './textures.ts'
 
 // ---------------- AC ruangan (CRAC) ----------------
 export function Crac({ id, z, label }: { id: string; z: number; label: string }) {
@@ -117,7 +117,7 @@ export function Ats() {
   const sign = useMemo(() => signTexture(['PANEL LISTRIK', 'PLN dan ATS'], { bg: '#facc15', fg: '#111111', w: 384, h: 160 }), [])
   return (
     <Selectable id="ats" position={[6.85, 0, -2.2]}>
-      <HitBox id="ats" size={[0.32, 1.75, 1.08]} position={[0, 1.3, 0]} />
+      <HitBox id="ats" size={[0.32, 2.7, 1.08]} position={[0, 1.4, 0.05]} />
       <Box size={[0.25, 1.6, 1.0]} position={[0, 1.3, 0]} color="#9aa3ad" metalness={0.4} />
       <Box size={[0.02, 1.5, 0.01]} position={[-0.13, 1.3, 0]} color="#5b636e" />
       <Box size={[0.04, 0.18, 0.04]} position={[-0.14, 1.3, 0.35]} color="#20242a" />
@@ -135,7 +135,7 @@ export function Ats() {
 export function Gardu() {
   const sign = useMemo(() => signTexture(['PLN', 'listrik dari luar'], { bg: '#1d4ed8', fg: '#ffffff', w: 256, h: 128 }), [])
   return (
-    <group position={[8.6, 0, 2.6]}>
+    <group position={[8.6, 0, 2.6]} name="gardu">
       <Box size={[0.8, 1.4, 1.0]} position={[0, 0.7, 0]} color="#cbd5e1" metalness={0.3} />
       <mesh position={[-0.405, 1.05, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.6, 0.3]} />
@@ -281,7 +281,6 @@ export function Noc() {
       {/* sekat kaca ruang pantau */}
       <GlassWall from={[-7, 3.15]} to={[-4.25, 3.15]} />
       <GlassWall from={[-3.4, 3.15]} to={[-3.4, 5.5]} />
-      <Box size={[0.85, 0.06, 0.08]} position={[-3.82, 2.3, 3.15]} color="#9aa3ad" />
     </Selectable>
   )
 }
@@ -299,8 +298,9 @@ function GlassWall({ from, to }: { from: [number, number]; to: [number, number] 
         <planeGeometry args={[len, 2.3]} />
         <meshStandardMaterial color="#bcd6ee" transparent opacity={0.18} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <Box size={[len, 0.06, 0.06]} position={[0, 2.35, 0]} color="#9aa3ad" />
+      {/* hanya kusen bawah dan tiang ujung, tanpa balok atas yang memotong layar NOC */}
       <Box size={[len, 0.1, 0.06]} position={[0, 0.05, 0]} color="#9aa3ad" />
+      {[-len / 2, len / 2].map((x) => <Box key={x} size={[0.05, 2.35, 0.05]} position={[x, 1.18, 0]} color="#9aa3ad" />)}
     </group>
   )
 }
@@ -342,7 +342,7 @@ export function FireSuppression() {
   const sign = useMemo(() => signTexture(['PEMADAM GAS', 'aman untuk server'], { bg: '#b91c1c', fg: '#ffffff', w: 384, h: 128 }), [])
   return (
     <Selectable id="fire" position={[0, 0, 0]}>
-      <HitBox id="fire" size={[1.6, 1.9, 0.5]} position={[5.75, 0.95, 5.1]} />
+      <HitBox id="fire" size={[1.6, 3.2, 0.5]} position={[5.75, 1.6, 5.1]} />
       {[5.3, 5.75, 6.2].map((x) => (
         <group key={x} position={[x, 0, 5.1]}>
           <Cyl r={0.17} h={1.4} position={[0, 0.7, 0]} color="#d32f2f" />
@@ -365,20 +365,29 @@ export function FireSuppression() {
 
 // ---------------- Detektor asap dan nozel pemadam di langit-langit ----------------
 
-export function SmokeDetectors() {
+function Detector({ x, z }: { x: number; z: number }) {
   return (
-    <Selectable id="smoke" position={[0, 0, 0]}>
-      <HitBox id="smoke" size={[0.3, 0.12, 0.3]} position={[-1.15, 3.12, 0]} />
-      {SMOKE_POINTS.map(([x, z]) => (
-        <group key={`${x}${z}`} position={[x, 3.15, z]}>
-          <Cyl r={0.09} h={0.05} color="#f8fafc" />
-          <mesh position={[0, -0.03, 0]}>
-            <sphereGeometry args={[0.018, 8, 6]} />
-            <meshBasicMaterial color="#ef4444" toneMapped={false} />
-          </mesh>
-        </group>
-      ))}
-    </Selectable>
+    <group position={[x, 3.15, z]}>
+      <Cyl r={0.09} h={0.05} color="#f8fafc" />
+      <mesh position={[0, -0.03, 0]}>
+        <sphereGeometry args={[0.018, 8, 6]} />
+        <meshBasicMaterial color="#ef4444" toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+export function SmokeDetectors() {
+  const [main, ...rest] = SMOKE_POINTS
+  return (
+    <>
+      <Selectable id="smoke" position={[0, 0, 0]}>
+        <HitBox id="smoke" size={[0.3, 0.12, 0.3]} position={[main[0], 3.12, main[1]]} />
+        <Detector x={main[0]} z={main[1]} />
+      </Selectable>
+      {/* detektor lain yang sama di seluruh ruangan */}
+      {rest.map(([x, z]) => <Detector key={`${x}${z}`} x={x} z={z} />)}
+    </>
   )
 }
 
@@ -418,7 +427,8 @@ export function CableTrays() {
   const rungs = useMemo(() => Array.from({ length: 11 }, (_, i) => -2.65 + i * 0.3), [])
   return (
     <Selectable id="tray" position={[0, 0, 0]}>
-      <HitBox id="tray" size={[3.3, 0.12, 0.34]} position={[-1.15, TRAY_Y, -1.15]} />
+      <HitBox id="tray" size={[3.7, 0.14, 0.34]} position={[-1.3, TRAY_Y, -1.15]} />
+      <HitBox id="tray" size={[3.7, 0.14, 0.34]} position={[-1.3, TRAY_Y, 1.15]} />
       {[-1.15, 1.15].map((z) => (
         <group key={z} position={[0, TRAY_Y, z]}>
           <Box size={[3.3, 0.06, 0.02]} position={[-1.15, 0, -0.15]} color="#facc15" metalness={0.3} cast={false} />
@@ -477,11 +487,47 @@ export function ExtraTargets() {
   return (
     <>
       <Selectable id="pdu"><HitBox id="pdu" size={[0.08, 1.75, 0.08]} position={[-1.5 - 0.24, 1.0, -1.15 - 0.49]} /></Selectable>
-      <Selectable id="switch-1"><HitBox id="switch-1" size={[0.58, 0.1, 0.06]} position={[-2.2, 1.86, -0.58]} /></Selectable>
-      <Selectable id="switch-2"><HitBox id="switch-2" size={[0.58, 0.1, 0.06]} position={[-2.2, 1.86, 0.58]} /></Selectable>
-      <Selectable id="lorong-dingin"><HitBox id="lorong-dingin" size={[2.8, 0.02, 1.15]} position={[-1.15, 0.01, 0]} /></Selectable>
-      <Selectable id="lorong-panas-a"><HitBox id="lorong-panas-a" size={[2.8, 0.02, 1.2]} position={[-1.15, 0.01, -2.35]} /></Selectable>
-      <Selectable id="lorong-panas-b"><HitBox id="lorong-panas-b" size={[2.8, 0.02, 1.2]} position={[-1.15, 0.01, 2.35]} /></Selectable>
+      <CoreSwitch id="switch-1" z={-0.565} label="SWITCH UTAMA 1" />
+      <CoreSwitch id="switch-2" z={0.565} label="SWITCH UTAMA 2" flip />
+      <Selectable id="lorong-dingin">
+        <HitBox id="lorong-dingin" size={[2.8, 0.02, 1.15]} position={[-1.15, 0.01, 0]} />
+        <AisleFloor z={0} w={1.2} cold />
+      </Selectable>
+      <Selectable id="lorong-panas-a">
+        <HitBox id="lorong-panas-a" size={[2.8, 0.02, 1.2]} position={[-1.15, 0.01, -2.35]} />
+        <AisleFloor z={-2.35} w={1.2} />
+      </Selectable>
+      <Selectable id="lorong-panas-b">
+        <HitBox id="lorong-panas-b" size={[2.8, 0.02, 1.2]} position={[-1.15, 0.01, 2.35]} />
+        <AisleFloor z={2.35} w={1.2} />
+      </Selectable>
     </>
+  )
+}
+
+/** Lantai lorong: ubin berlubang biru di lorong dingin, ubin polos hangat di lorong panas. */
+function AisleFloor({ z, w, cold }: { z: number; w: number; cold?: boolean }) {
+  const perf = useMemo(() => (cold ? perforatedTileTexture([2.8 / 0.6, w / 0.6]) : null), [cold, w])
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.15, 0.004, z]} receiveShadow userData={{ noRay: true }}>
+      <planeGeometry args={[2.8, w]} />
+      {perf ? <meshStandardMaterial map={perf} roughness={0.8} /> : <meshStandardMaterial color="#e8dcd2" roughness={0.9} />}
+    </mesh>
+  )
+}
+
+/** Switch utama: kotak biru menonjol di depan rak supaya mudah dikenali. */
+function CoreSwitch({ id, z, label, flip }: { id: string; z: number; label: string; flip?: boolean }) {
+  const face = useMemo(() => switchFaceTexture(label), [label])
+  useEffect(() => () => face.dispose(), [face])
+  return (
+    <Selectable id={id} position={[-2.2, 1.86, z]} rotation={[0, flip ? Math.PI : 0, 0]}>
+      <HitBox id={id} size={[0.58, 0.12, 0.08]} position={[0, 0, 0]} />
+      <Box size={[0.54, 0.088, 0.05]} color="#1d4ed8" cast={false} />
+      <mesh position={[0, 0, 0.026]}>
+        <planeGeometry args={[0.52, 0.08]} />
+        <meshBasicMaterial map={face} toneMapped={false} />
+      </mesh>
+    </Selectable>
   )
 }

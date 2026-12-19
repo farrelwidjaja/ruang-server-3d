@@ -12,8 +12,9 @@ import { DeviceList, Legend, Settings } from './ui/Panels.tsx'
 import { Icon } from './ui/icons.tsx'
 import { DEVICES } from './data/devices.ts'
 import { MISSIONS } from './data/missions.ts'
-import { TEST_3D } from './lib/testMode.ts'
+import { TEST_3D, TEST_RUN } from './lib/testMode.ts'
 
+const TestRunner = lazy(() => import('./ui/TestRunner.tsx'))
 const Scene = lazy(() => import('./three/Scene.tsx').then((m) => ({ default: m.Scene })))
 
 function hasWebGL() {
@@ -148,6 +149,7 @@ export function App() {
         {panelOpen && panel !== 'dashboard' && <div className="panel-foot"><SimBadge /></div>}
       </aside>
       <Welcome />
+      {TEST_3D && TEST_RUN === 'kamera' && <Suspense fallback={null}><TestRunner /></Suspense>}
     </div>
   )
 }

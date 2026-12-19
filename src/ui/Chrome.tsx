@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore, type PanelId } from '../state/store.ts'
 import { searchDevices, suggest } from '../lib/search.ts'
-import { OVERVIEW, DEVICE_MAP } from '../data/devices.ts'
 import { TOUR } from '../data/learn.ts'
 import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX } from '../sim/heat.ts'
 import { fmt1 } from '../sim/model.ts'
@@ -130,7 +129,7 @@ export function ViewControls() {
     const s = useStore.getState()
     s.select(null, { fly: false })
     s.setCamMode('orbit')
-    s.flyTo(OVERVIEW.pos, OVERVIEW.target)
+    s.focusOn(null)
   }
   if (!webgl) return null
   return (
@@ -144,7 +143,7 @@ export function ViewControls() {
         aria-pressed={camMode === 'walk'}
         onClick={() => {
           const s = useStore.getState()
-          if (camMode === 'walk') { s.setCamMode('orbit'); s.flyTo(OVERVIEW.pos, OVERVIEW.target, true) }
+          if (camMode === 'walk') { s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }
           else { s.select(null, { fly: false }); s.setCamMode('walk'); (document.querySelector('.scene-canvas canvas') as HTMLElement | null)?.focus() }
         }}
       >
@@ -256,9 +255,7 @@ export function TourCard() {
     const s = useStore.getState()
     s.setLayer(step.layer)
     s.setHighlight(step.target)
-    const d = step.target ? DEVICE_MAP[step.target] : null
-    if (d) s.flyTo(d.view.pos, d.view.target)
-    else s.flyTo(OVERVIEW.pos, OVERVIEW.target)
+    s.focusOn(step.target ? step.subjects ?? [step.target] : null)
     head.current?.focus()
   }, [tour.active, tour.step, step])
   void reduced
@@ -278,7 +275,7 @@ export function TourCard() {
       {step.analogy && <p className="analogy"><strong>Perumpamaannya:</strong> {step.analogy}</p>}
       {last ? (
         <div className="btn-row">
-          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().flyTo(OVERVIEW.pos, OVERVIEW.target) }}>Jelajahi sendiri</button>
+          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().focusOn(null) }}>Jelajahi sendiri</button>
           <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().setPanel('missions') }}>Main misi insiden</button>
           <button type="button" className="btn" onClick={() => setTour({ step: 0 })}>Ulangi tur</button>
         </div>

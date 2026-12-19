@@ -73,11 +73,13 @@ export function Scene() {
       <CableTrays />
       <Person />
       <ExtraTargets />
+      <group name="__layers">
       {layer === 'power' && <PowerLayer />}
       {layer === 'cooling' && <CoolingLayer />}
       {layer === 'network' && <NetworkLayer />}
       {layer === 'security' && <SecurityLayer />}
       {layer === 'heat' && <HeatLayer />}
+      </group>
       <CameraRig />
       <LabelTracker />
     </Canvas>

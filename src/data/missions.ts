@@ -16,6 +16,8 @@ export interface Step {
   /** Perubahan di ruangan setelah jawaban benar. */
   after?: Partial<Scenario>
   focus?: string
+  /** Benda lain yang ikut disorot kamera bersama focus. */
+  subjects?: string[]
   layer?: Layer
 }
 
@@ -75,6 +77,7 @@ export const MISSIONS: Mission[] = [
         explain: () => 'Benar. Lihat ruangan: generator sudah menyala dan aliran listrik kembali kuning dari generator. Urutannya: PLN padam → baterai UPS menahan → generator menyala → ATS memindahkan beban ke generator → UPS mengisi baterainya lagi.',
         after: { power: 'generator' },
         focus: 'generator',
+        subjects: ['generator', 'ats'],
       },
       {
         kind: 'tindakan',

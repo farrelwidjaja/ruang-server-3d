@@ -82,7 +82,8 @@ export function Rack({ rack }: { rack: RackDef }) {
         <planeGeometry args={[RACK_W - 0.05, 1.87]} />
         <meshStandardMaterial map={rear.texture} emissiveMap={rear.texture} emissive="#ffffff" emissiveIntensity={0.35} roughness={0.8} />
       </mesh>
-      {/* dua PDU vertikal di belakang */}
+      {/* dua PDU vertikal di belakang (PDU rak A2 menjadi contoh yang bisa dipilih) */}
+      <group name={rack.id === 'rak-a2' ? 'pdu' : undefined}>
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * (RACK_W / 2 - 0.06), 1.0, -fz + 0.06]} rotation={[0, Math.PI, 0]}>
           <boxGeometry args={[0.05, 1.7, 0.04]} />
@@ -94,6 +95,7 @@ export function Rack({ rack }: { rack: RackDef }) {
           <meshStandardMaterial attach="material-5" map={pdu} />
         </mesh>
       ))}
+      </group>
     </Selectable>
   )
 }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../state/store.ts'
 import { MISSIONS, STEP_SCORE, type Mission } from '../data/missions.ts'
-import { DEVICE_MAP } from '../data/devices.ts'
 import { Icon } from './icons.tsx'
 import { beep } from '../lib/sound.ts'
 
@@ -12,8 +11,7 @@ export function startMission(m: Mission) {
   s.setLayer(m.layer)
   s.setActiveMission(m.id)
   s.setHighlight(m.focus)
-  const d = DEVICE_MAP[m.focus]
-  if (d) s.flyTo(d.view.pos, d.view.target)
+  s.focusOn(m.focus)
 }
 
 export function endMission() {
@@ -105,8 +103,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
       if (step.layer) st.setLayer(step.layer)
       if (step.focus) {
         st.setHighlight(step.focus)
-        const d = DEVICE_MAP[step.focus]
-        if (d) st.flyTo(d.view.pos, d.view.target)
+        st.focusOn(step.subjects ?? step.focus)
       }
     }
   }

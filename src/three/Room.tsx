@@ -1,17 +1,37 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ROOM } from '../data/racks.ts'
-import { floorTileTexture, perforatedTileTexture, floorTextTexture } from './textures.ts'
+import { floorTileTexture, floorTextTexture } from './textures.ts'
 import { Box } from './parts.tsx'
 
 const W = ROOM.maxX - ROOM.minX
 const D = ROOM.maxZ - ROOM.minZ
 const H = ROOM.height
-const WALL = '#eceef1'
+const WALL = '#e2e6ea'
+const TRIM = '#7c8794'
 
+/** Dinding: padat bila dilihat dari dalam ruangan, tembus pandang tipis bila kamera berada di luarnya. */
 function WallPlane({ w, h, position, rotation }: { w: number; h: number; position: [number, number, number]; rotation: [number, number, number] }) {
+  const ref = useRef<THREE.Mesh>(null)
+  const normal = useMemo(() => new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(...rotation)), [rotation])
+  const p = useMemo(() => new THREE.Vector3(...position), [position])
+  const tmp = useMemo(() => new THREE.Vector3(), [])
+  const ghost = useRef(false)
+  useFrame(({ camera }) => {
+    const m = ref.current?.material as THREE.MeshStandardMaterial | undefined
+    if (!m) return
+    const outside = tmp.copy(camera.position).sub(p).dot(normal) < 0
+    if (outside === ghost.current) return
+    ghost.current = outside
+    m.transparent = outside
+    m.opacity = outside ? 0.2 : 1
+    m.depthWrite = !outside
+    m.side = outside ? THREE.DoubleSide : THREE.FrontSide
+    m.needsUpdate = true
+  })
   return (
-    <mesh position={position} rotation={rotation} receiveShadow>
+    <mesh ref={ref} position={position} rotation={rotation} receiveShadow userData={{ wall: true }}>
       <planeGeometry args={[w, h]} />
       <meshStandardMaterial color={WALL} roughness={0.9} side={THREE.FrontSide} />
     </mesh>
@@ -20,7 +40,6 @@ function WallPlane({ w, h, position, rotation }: { w: number; h: number; positio
 
 export function Room() {
   const floor = useMemo(() => floorTileTexture([W / 0.6, D / 0.6]), [])
-  const perf = useMemo(() => perforatedTileTexture([2.8 / 0.6, 1.2 / 0.6]), [])
   const coldText = useMemo(() => floorTextTexture('LORONG DINGIN', 'udara dingin masuk ke depan rak', 'cold'), [])
   const hotText = useMemo(() => floorTextTexture('LORONG PANAS', 'udara panas keluar dari belakang rak', 'hot'), [])
 
@@ -32,23 +51,18 @@ export function Room() {
   return (
     <group>
       {/* lantai luar gedung */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3, -0.02, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3, -0.02, 0]} receiveShadow userData={{ noRay: true }}>
         <planeGeometry args={[40, 30]} />
         <meshStandardMaterial color="#b9c3b4" roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[9.4, -0.01, -0.4]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[9.4, -0.01, -0.4]} receiveShadow userData={{ noRay: true }}>
         <planeGeometry args={[4.4, 8.4]} />
         <meshStandardMaterial color="#cfd2d6" roughness={0.95} />
       </mesh>
       {/* lantai ruangan: ubin terang 60 cm */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(ROOM.minX + ROOM.maxX) / 2, 0, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(ROOM.minX + ROOM.maxX) / 2, 0, 0]} receiveShadow userData={{ noRay: true }}>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={floor} roughness={0.85} />
-      </mesh>
-      {/* ubin berlubang di lorong dingin */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.15, 0.004, 0]} receiveShadow>
-        <planeGeometry args={[2.8, 1.2]} />
-        <meshStandardMaterial map={perf} roughness={0.8} />
       </mesh>
       {/* tulisan besar di lantai lorong */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.15, 0.008, 0]}>
@@ -84,20 +98,33 @@ export function Room() {
       </mesh>
       <Box size={[0.08, 0.06, winZ1 - winZ0]} position={[ROOM.maxX, winY0, (winZ0 + winZ1) / 2]} color="#9aa3ad" cast={false} />
       <Box size={[0.08, 0.06, winZ1 - winZ0]} position={[ROOM.maxX, winY1, (winZ0 + winZ1) / 2]} color="#9aa3ad" cast={false} />
-      {/* plin gelap di kaki dinding */}
-      <Box size={[W, 0.1, 0.02]} position={[0, 0.05, ROOM.minZ + 0.01]} color="#6b7280" cast={false} />
-      <Box size={[0.02, 0.1, D]} position={[ROOM.minX + 0.01, 0.05, 0]} color="#6b7280" cast={false} />
+      {/* plin di kaki dinding dan bingkai di puncak dinding: garis tepi ruangan tetap terlihat dari sudut mana pun */}
+      {[ROOM.minZ, ROOM.maxZ].map((z) => (
+        <group key={z}>
+          <Box size={[W, 0.12, 0.05]} position={[0, 0.06, z]} color="#6b7280" cast={false} />
+          <Box size={[W + 0.06, 0.07, 0.07]} position={[0, H, z]} color={TRIM} cast={false} />
+        </group>
+      ))}
+      {[ROOM.minX, ROOM.maxX].map((x) => (
+        <group key={x}>
+          <Box size={[0.05, 0.12, D]} position={[x, 0.06, 0]} color="#6b7280" cast={false} />
+          <Box size={[0.07, 0.07, D + 0.06]} position={[x, H, 0]} color={TRIM} cast={false} />
+        </group>
+      ))}
+      {[[ROOM.minX, ROOM.minZ], [ROOM.minX, ROOM.maxZ], [ROOM.maxX, ROOM.minZ], [ROOM.maxX, ROOM.maxZ]].map(([x, z]) => (
+        <Box key={`${x}${z}`} size={[0.07, H, 0.07]} position={[x, H / 2, z]} color={TRIM} cast={false} />
+      ))}
 
       {/* langit-langit: hanya terlihat dari bawah (mode jalan) */}
-      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]} userData={{ wall: true }}>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial color="#f4f5f7" roughness={1} />
       </mesh>
       {/* lampu panel langit-langit menyala */}
       {[-4.5, -1.5, 1.5, 4.5].flatMap((x) => [-3.6, 0, 3.6].map((z) => (
-        <mesh key={`${x}${z}`} position={[x, H - 0.02, z]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh key={`${x}${z}`} position={[x, H - 0.02, z]} rotation={[Math.PI / 2, 0, 0]} userData={{ noRay: true }}>
           <planeGeometry args={[1.2, 0.3]} />
-          <meshBasicMaterial color="#ffffff" toneMapped={false} side={THREE.DoubleSide} />
+          <meshBasicMaterial color="#ffffff" toneMapped={false} side={THREE.FrontSide} />
         </mesh>
       )))}
     </group>

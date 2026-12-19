@@ -6,6 +6,8 @@ export interface TourStep {
   body: string
   analogy?: string
   target: string | null
+  /** Semua benda yang disebut narasi dan harus terlihat bersama. */
+  subjects?: string[]
   layer: Layer
 }
 
@@ -29,6 +31,7 @@ export const TOUR: TourStep[] = [
     body: 'Lemari tinggi ini disebut rak. Tingginya sekitar 2 meter, lebih tinggi dari manusia di sebelahnya. Isinya diukur dalam satuan U: 1U sekitar 4,45 cm, dan rak ini punya 42U. Setiap "laci" pipih yang kamu lihat adalah satu perangkat.',
     analogy: 'Seperti rak buku tinggi, tapi bukunya adalah komputer pipih yang ditumpuk rapi.',
     target: 'rak-a2',
+    subjects: ['rak-a2', 'orang'],
     layer: 'none',
   },
   {
@@ -43,6 +46,7 @@ export const TOUR: TourStep[] = [
     body: 'Dua baris rak saling berhadapan. Bagian depan rak menghadap lorong dingin, tempat udara dingin keluar dari lantai berlubang dan masuk ke server. Server membuang udara panas lewat belakang ke lorong panas. Panah biru dan merah menunjukkan arahnya.',
     analogy: 'Seperti menghirup udara segar dari depan dan mengembuskan napas hangat ke belakang.',
     target: 'lorong-dingin',
+    subjects: ['lorong-dingin', 'lorong-panas-a', 'lorong-panas-b'],
     layer: 'cooling',
   },
   {
@@ -50,6 +54,7 @@ export const TOUR: TourStep[] = [
     body: 'Lemari putih besar di dinding ini adalah CRAC, AC khusus ruangan server. AC ini menarik udara panas, mendinginkannya, lalu meniupkannya lagi lewat bawah lantai. Ruangan ini butuh dua AC, dan AC ketiga disiapkan sebagai cadangan.',
     analogy: 'Seperti AC kamar, tapi jauh lebih kuat dan menyala 24 jam tanpa henti.',
     target: 'ac-1',
+    subjects: ['ac-1', 'ac-2', 'ac-3'],
     layer: 'cooling',
   },
   {
@@ -64,6 +69,7 @@ export const TOUR: TourStep[] = [
     body: 'Baterai UPS hanya bertahan belasan menit. Karena itu di luar gedung ada generator diesel dengan tangki solar. Beberapa detik setelah PLN padam, generator menyala dan saklar otomatis (ATS) memindahkan beban ke generator, sehingga ruangan bisa bertahan berjam-jam.',
     analogy: 'Seperti genset di hajatan saat listrik mati, tapi menyala otomatis.',
     target: 'generator',
+    subjects: ['generator', 'ats'],
     layer: 'power',
   },
   {
@@ -71,6 +77,7 @@ export const TOUR: TourStep[] = [
     body: 'Di belakang setiap rak ada dua PDU, batang stopkontak panjang tempat semua perangkat mencolokkan kabel listriknya. Kabel data berjalan rapi di talang kuning di atas rak, yang disebut jalur kabel, lalu turun ke masing-masing rak.',
     analogy: 'PDU itu stopkontak bercabang versi raksasa. Jalur kabel itu jalan tol khusus kabel.',
     target: 'pdu',
+    subjects: ['pdu', 'tray'],
     layer: 'power',
   },
   {
@@ -78,6 +85,7 @@ export const TOUR: TourStep[] = [
     body: 'Kamera CCTV di sudut ruangan merekam 24 jam. Detektor asap di langit-langit mencium asap sejak dini. Kalau ada api, tabung pemadam gas ini melepaskan gas yang memadamkan api tanpa air, jadi server tidak rusak tersiram.',
     analogy: 'Seperti menutup lilin dengan gelas: api padam karena kehabisan napas.',
     target: 'fire',
+    subjects: ['fire', 'cctv-2', 'smoke'],
     layer: 'security',
   },
   {

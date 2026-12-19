@@ -85,6 +85,32 @@ export function signTexture(lines: string[], opts: { bg?: string; fg?: string; w
   return tex(c)
 }
 
+/** Muka switch utama: deretan port dengan lampu hijau dan nama besar. */
+export function switchFaceTexture(label: string) {
+  const w = 512
+  const h = 80
+  const { c, g } = canvas(w, h)
+  g.fillStyle = '#1e40af'
+  g.fillRect(0, 0, w, h)
+  g.fillStyle = '#ffffff'
+  g.font = `800 30px ${FONT}`
+  g.textAlign = 'left'
+  g.textBaseline = 'middle'
+  g.fillText(label, 14, h / 2)
+  const x0 = 290
+  for (let i = 0; i < 12; i++) {
+    const col = i % 6
+    const row = Math.floor(i / 6)
+    const x = x0 + col * 35
+    const y = 14 + row * 30
+    g.fillStyle = '#0b1220'
+    g.fillRect(x, y, 26, 20)
+    g.fillStyle = i % 4 === 3 ? '#facc15' : '#22c55e'
+    g.fillRect(x + 2, y + 2, 6, 4)
+  }
+  return tex(c)
+}
+
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath()
   g.moveTo(x + r, y)

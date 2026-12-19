@@ -98,7 +98,7 @@ export const DEVICES: Device[] = [
   {
     id: 'generator', name: 'Generator Diesel', short: 'Generator', kind: 'generator',
     anchor: [9.6, 2.25, -2.4], plan: [9.6, -2.4, 1.4, 3.0], priority: 3,
-    view: { pos: [6.0, 3.4, 1.6], target: [9.6, 0.9, -2.4] },
+    view: { pos: [13.6, 3.8, 2.4], target: [9.6, 1.0, -2.4] },
     keywords: ['generator', 'genset', 'diesel', 'mesin', 'cadangan terakhir', 'solar'],
     what: 'Mesin berbahan bakar solar di luar gedung. Menyala otomatis beberapa detik setelah PLN padam dan bisa menghidupi seluruh ruangan berjam-jam.',
     analogy: 'Seperti genset di hajatan saat listrik mati, tapi jauh lebih besar dan menyala otomatis.',
@@ -201,7 +201,7 @@ export const DEVICES: Device[] = [
   {
     id: 'lorong-dingin', name: 'Lorong Dingin', short: 'Lorong Dingin', kind: 'aisle-cold',
     anchor: [-1.15, 0.15, 0], plan: [-1.15, 0, 2.8, 1.2], priority: 2,
-    view: { pos: [1.6, 1.7, 0], target: [-1.6, 0.9, 0] },
+    view: { pos: [2.6, 3.4, 0.4], target: [-1.4, 0.6, 0] },
     keywords: ['lorong dingin', 'cold aisle', 'udara dingin', 'lorong'],
     what: 'Lorong di antara dua baris rak. Bagian depan rak menghadap ke sini, dan udara dingin dari lantai berlubang masuk ke server dari sisi ini.',
     analogy: 'Seperti sisi rumah yang menghadap kipas angin: udara segar masuk dari depan.',

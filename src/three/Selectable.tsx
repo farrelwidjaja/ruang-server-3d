@@ -11,6 +11,7 @@ export function Selectable({ id, children, position, rotation }: { id: string; c
   const ref = useRef<THREE.Group>(null)
   const focus = useStore((s) => s.selected ?? s.highlight)
   const dim = focus !== null && focus !== id
+  const faded = useStore((s) => s.faded.includes(id))
 
   useEffect(() => {
     const g = ref.current
@@ -23,6 +24,34 @@ export function Selectable({ id, children, position, rotation }: { id: string; c
       if (dim) m.color.lerp(GRAY, 0.38).multiplyScalar(0.8)
     })
   }, [dim])
+
+  // benda yang menghalangi pandangan dibuat tembus pandang sementara
+  useEffect(() => {
+    const g = ref.current
+    if (!g) return
+    g.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.Material[]
+      for (const m of mats) {
+        if (!m || m.colorWrite === false) continue
+        const saved = m.userData.fadeSaved as { transparent: boolean; opacity: number; depthWrite: boolean } | undefined
+        if (faded && !saved) {
+          m.userData.fadeSaved = { transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite }
+          m.transparent = true
+          m.opacity = Math.min(m.opacity, 0.14)
+          m.depthWrite = false
+          m.needsUpdate = true
+        } else if (!faded && saved) {
+          m.transparent = saved.transparent
+          m.opacity = saved.opacity
+          m.depthWrite = saved.depthWrite
+          delete m.userData.fadeSaved
+          m.needsUpdate = true
+        }
+      }
+    })
+  }, [faded])
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
