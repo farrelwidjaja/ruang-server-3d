@@ -236,7 +236,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         {heatUrl && <image href={heatUrl} x={ROOM.minX} y={ROOM.minZ} width={GRID_W * CELL} height={GRID_H * CELL} preserveAspectRatio="none" opacity={0.9} />}
         {/* jendela di dinding timur */}
         <line x1={ROOM.maxX} y1={-4.4} x2={ROOM.maxX} y2={-0.4} stroke="#7cb4e6" strokeWidth={0.18} />
-        <text x={9.4} y={3.4} fontSize={fs} className="plan-area">Area luar gedung</text>
+        <text x={9.4} y={3.4} fontSize={fs} className="plan-area">Luar gedung</text>
 
         {/* lapisan sederhana di denah */}
         {layer === 'power' && <PowerPlan phase={sc.power} />}

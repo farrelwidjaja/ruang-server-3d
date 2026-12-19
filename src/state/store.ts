@@ -115,7 +115,8 @@ export const useStore = create<State>((set, get) => ({
   quality: settings.quality ?? 'auto',
   autoLevel: 'sedang',
   sound: false,
-  mapOpen: settings.mapOpen ?? true,
+  // di ponsel denah kecil menutupi sebagian besar ruangan 3D, jadi awalnya ditutup
+  mapOpen: settings.mapOpen ?? (typeof window === 'undefined' || window.innerWidth >= 720),
   webgl: true,
   learnTab: 'konsep',
   tour: { active: false, step: 0, finished: false },
