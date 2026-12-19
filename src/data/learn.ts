@@ -34,6 +34,8 @@ export const TOUR: TourStep[] = [
     analogy: 'Seperti rak buku tinggi, tapi bukunya adalah komputer pipih yang ditumpuk rapi.',
     target: 'rak-a2',
     subjects: ['rak-a2', 'orang'],
+    // dari ujung lorong dingin, agak rendah: rak dan manusia terlihat berdampingan dari depan
+    view: { pos: [2.6, 1.9, 3.0], target: [-0.4, 1.0, -0.6] },
     layer: 'none',
   },
   {
