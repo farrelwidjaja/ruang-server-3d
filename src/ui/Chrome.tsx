@@ -280,7 +280,7 @@ export function TourCard() {
       <p>{step.body}</p>
       {step.analogy && <p className="analogy"><strong>Perumpamaannya:</strong> {step.analogy}</p>}
       {last ? (
-        <div className="btn-row">
+        <div className="btn-row tour-end">
           <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().focusOn(null) }}>Jelajahi sendiri</button>
           <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().setPanel('missions') }}>Main misi insiden</button>
           <button type="button" className="btn" onClick={() => setTour({ step: 0 })}>Ulangi tur</button>
