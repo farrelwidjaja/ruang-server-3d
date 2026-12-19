@@ -38,6 +38,7 @@ export function App() {
   const tourActive = useStore((s) => s.tour.active)
   const activeMission = useStore((s) => s.activeMission)
   const selected = useStore((s) => s.selected)
+  const walking = useStore((s) => s.camMode === 'walk')
   const [ready, setReady] = useState(false)
   useWalkKeys()
 
@@ -88,7 +89,7 @@ export function App() {
   const missionName = MISSIONS.find((m) => m.id === activeMission)?.title
 
   return (
-    <div className={`app ${panelOpen ? 'has-panel' : ''} ${webgl ? 'is-3d' : 'is-2d'}`}>
+    <div className={`app ${panelOpen ? 'has-panel' : ''} ${webgl ? 'is-3d' : 'is-2d'} ${walking ? 'is-walking' : ''}`}>
       <a className="skip" href="#panel-utama">Lewati ke panel penjelasan</a>
       <TopBar />
       <main className="stage" tabIndex={-1} aria-label="Ruangan data center">

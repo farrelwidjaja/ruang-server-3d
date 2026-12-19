@@ -383,9 +383,9 @@ button.ru:hover { border-color: var(--orange); }
   .vbtn { flex: 1; justify-content: center; padding: 0 6px; min-height: 48px; font-size: 13.5px; flex-direction: column; gap: 0; line-height: 1.15; }
   .vbtn .vlabel { white-space: normal; text-align: center; }
   .vbtn .icon { width: 18px; height: 18px; }
-  .minimap { top: 66px; width: min(260px, calc(100% - 16px)); left: 8px; }
-  .map-open { top: 66px; left: 8px; }
-  .back-mission { top: 66px; left: auto; right: 8px; transform: none; max-width: calc(100% - 120px); font-size: 14px; }
+  .minimap { top: 84px; width: min(300px, calc(100% - 16px)); left: 8px; }
+  .map-open { top: 84px; left: 8px; }
+  .back-mission { top: 84px; left: auto; right: 8px; transform: none; max-width: calc(100% - 120px); font-size: 14px; }
   .layerbar { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
   .layer-card { font-size: 14px; max-height: 34dvh; overflow-y: auto; }
   .tour-card { bottom: 8px; width: calc(100% - 16px); max-height: 52%; padding: 14px; }
@@ -422,7 +422,7 @@ button.ru:hover { border-color: var(--orange); }
 /* ---------- halaman uji kamera (hanya mode uji) ---------- */
 .test-runner { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #f4f5f7; color: #111; padding: 16px; font-size: 14px; }
 .test-runner h2 { margin: 0 0 6px; }
-.test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+.test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 10px; }
 .test-grid figure { margin: 0; background: #fff; border: 2px solid #16a34a; border-radius: 10px; padding: 6px; }
 .test-grid figure.bad { border-color: #dc2626; }
 .test-grid img { width: 100%; display: block; border-radius: 6px; }
@@ -438,7 +438,10 @@ button.ru:hover { border-color: var(--orange); }
 .walk-btn-label { line-height: 1.1; }
 .walk-badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 13; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--orange); color: #111; font-weight: 800; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); }
 .btn-sm { min-height: 34px; padding: 0 12px; font-size: 14px; }
-@media (max-width: 719px) { .walk-badge { top: 66px; } }
+@media (max-width: 719px) {
+  .walk-badge { top: auto; bottom: 8px; left: 8px; transform: none; }
+  .is-walking .layerbar { display: none; }
+}
 .walk-help-short { display: none; margin: 0; max-width: 210px; padding: 6px 10px; border-radius: 10px; background: rgba(14, 14, 17, 0.9); font-size: 13px; }
 .ru-band { flex: none; width: 7px; align-self: stretch; border-radius: 3px; min-height: 16px; }
 .unit-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--muted); }

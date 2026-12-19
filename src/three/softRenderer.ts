@@ -576,7 +576,8 @@ export class SoftRenderer {
     if (!scene || !camera) return null
     const idx = this.idIndex.get(deviceId)
     const { W, H } = this
-    const x0 = region?.x0 ?? 0, y0 = region?.y0 ?? 0, x1 = region?.x1 ?? W, y1 = region?.y1 ?? H
+    // batas wilayah dibulatkan ke piksel utuh (indeks larik harus bilangan bulat)
+    const x0 = Math.floor(region?.x0 ?? 0), y0 = Math.floor(region?.y0 ?? 0), x1 = Math.ceil(region?.x1 ?? W), y1 = Math.ceil(region?.y1 ?? H)
     let visiblePx = 0
     if (idx !== undefined) {
       for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) if (this.ids[y * W + x] === idx) visiblePx++
