@@ -40,7 +40,8 @@ const rackDevices: Device[] = RACKS.map((r) => {
     anchor: [x, RACK_H + 0.05, z],
     plan: [x, z, 0.6, RACK_D],
     priority: 3,
-    view: { pos: [x + 0.9, 2.9, z + front * 2.75], target: [x, 1.05, z + front * 0.4] },
+    // rak ujung dilihat dari sisi luar supaya sisinya tidak tertutup rak tetangga
+    view: { pos: [x + (r.index === 0 ? -0.9 : 0.9), 2.9, z + front * 2.75], target: [x, 1.05, z + front * 0.4] },
     keywords: [r.name, `rak ${r.row}${r.index + 1}`, `${r.row}${r.index + 1}`, 'rak', 'rack', 'kabinet', r.role],
     what: `${r.role}. Lemari besi setinggi ±2 meter yang menampung server, switch, dan storage bertumpuk seperti laci.`,
     analogy: 'Seperti rak buku tinggi, tapi isinya komputer pipih yang ditumpuk rapi per "laci" (unit U).',
