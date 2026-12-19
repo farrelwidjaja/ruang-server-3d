@@ -28,7 +28,8 @@ export function Selectable({ id, children, position, rotation }: { id: string; c
     e.stopPropagation()
     if (e.delta > 6) return // itu seretan kamera, bukan klik
     if (useStore.getState().tour.active) return
-    useStore.getState().select(id)
+    const st = useStore.getState()
+    st.select(id, { fly: st.camMode !== 'walk' })
   }
   return (
     <group

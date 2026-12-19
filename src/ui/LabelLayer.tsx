@@ -30,6 +30,14 @@ export function LabelLayer() {
   const svg = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
+    // ukur ulang setelah huruf selesai dimuat dan setelah ukuran layar berubah
+    const again = () => { labelRuntime.sizes.clear(); labelRuntime.dirty = true }
+    document.fonts?.ready.then(again)
+    window.addEventListener('resize', again)
+    return () => window.removeEventListener('resize', again)
+  }, [])
+
+  useEffect(() => {
     labelRuntime.entries = entries
     labelRuntime.focus = focus
     labelRuntime.dirty = true

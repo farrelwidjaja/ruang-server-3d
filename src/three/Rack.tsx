@@ -73,7 +73,7 @@ export function Rack({ rack }: { rack: RackDef }) {
         <meshBasicMaterial map={plate} toneMapped={false} />
       </mesh>
       {/* lampu status di atap */}
-      <mesh position={[RACK_W / 2 - 0.08, RACK_H + 0.08, fz - 0.08]}>
+      <mesh position={[RACK_W / 2 - 0.08, RACK_H + 0.08, fz - 0.08]} userData={{ noDim: true }}>
         <sphereGeometry args={[0.035, 12, 8]} />
         <meshStandardMaterial color={beacon} emissive={beacon} emissiveIntensity={1.4} />
       </mesh>

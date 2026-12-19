@@ -185,7 +185,7 @@ export function Generator() {
       </mesh>
       {/* panel kendali */}
       <Box size={[0.08, 0.4, 0.5]} position={[-0.69, 1.25, -1.15]} color="#1f2328" />
-      <mesh position={[-0.735, 1.3, -1.15]}>
+      <mesh position={[-0.735, 1.3, -1.15]} userData={{ noDim: true }}>
         <sphereGeometry args={[0.035, 10, 8]} />
         <meshStandardMaterial color={on ? '#22c55e' : '#6b7280'} emissive={on ? '#22c55e' : '#000000'} emissiveIntensity={1.2} />
       </mesh>
