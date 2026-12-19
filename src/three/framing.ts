@@ -173,9 +173,11 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
 
   const otherBoxes = [...boxes.entries()].filter(([id]) => !subjects.has(id) && !DEVICE_MAP[id]?.kind.startsWith('aisle')).map(([, b]) => b.clone().expandByScalar(0.25))
 
-  // rak lain boleh dibuat transparan supaya rak yang dibahas terlihat dari depan, bukan dari atas;
-  // kecuali rak yang memuat subjek (PDU menempel di rak A2)
-  const canFade = (owner: string) => FADEABLE.has(owner) || (owner.startsWith('rak-') && !(owner === 'rak-a2' && subjects.has('pdu')))
+  // rak di baris seberang boleh dibuat transparan supaya rak yang dibahas terlihat dari depan, bukan dari atas
+  // hanya rak di baris seberang; tetangga sebaris tetap utuh supaya konteks ruangan tidak hilang
+  const subjectRows = new Set([...subjects].filter((id) => id.startsWith('rak-')).map((id) => id[4]))
+  const canFade = (owner: string) =>
+    FADEABLE.has(owner) || (owner.startsWith('rak-') && subjectRows.size > 0 && !subjectRows.has(owner[4]))
 
   const firstBlocker = (origin: THREE.Vector3, target: THREE.Vector3, fade: Set<string>, far: number) => {
     const dir = target.clone().sub(origin)
