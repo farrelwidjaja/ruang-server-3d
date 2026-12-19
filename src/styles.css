@@ -20,6 +20,7 @@
 
 * { box-sizing: border-box; }
 button, input, select, textarea { word-spacing: inherit; letter-spacing: inherit; }
+.plan svg, .plan svg text { word-spacing: normal; letter-spacing: normal; }
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
