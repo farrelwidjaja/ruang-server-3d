@@ -140,7 +140,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const visW = size.w / Math.max(1, pxPerUnit)
   const cxView = VB.x + view.x + VB.w / k / 2
   const clampX = (x: number, w: number) => mode === 'mini' ? x : Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
-  const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 30
+  const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 22
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
 
@@ -213,10 +213,19 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
                 focus={isFocus}
                 clampX={d.kind === 'rack' && !isFocus ? undefined : clampX}
               />
-              {/* rak sempit: tanda status ditaruh di luar rak supaya tetap terbaca */}
-              {d.kind === 'rack' && !isFocus && smallRacks && st !== 'normal' && (
-                <text x={x} y={z < 0 ? z - h / 2 - fs * 0.55 : z + h / 2 + fs * 0.75} fontSize={fs * 0.9} textAnchor="middle" fontWeight={800} fill={st === 'gangguan' ? '#dc2626' : '#b45309'} pointerEvents="none">{st === 'gangguan' ? '✕' : '▲'}</text>
-              )}
+            </g>
+          )
+        })}
+        {/* rak sempit: tanda status digambar paling akhir, di luar rak, supaya tidak tertutup lorong */}
+        {smallRacks && devices.filter((d) => d.kind === 'rack' && focus !== d.id).map((d) => {
+          const st = deviceStatus(d.id, b, sc)
+          if (st === 'normal') return null
+          const [x, z, , h] = d.plan
+          const y = z < 0 ? z - h / 2 - fs * 0.15 : z + h / 2 + fs * 0.15
+          return (
+            <g key={`m-${d.id}`} transform={`translate(${x} ${y})`} pointerEvents="none">
+              <circle r={fs * 0.62} fill="#ffffff" stroke={st === 'gangguan' ? '#dc2626' : '#b45309'} strokeWidth={fs * 0.1} />
+              <text fontSize={fs * 0.8} textAnchor="middle" dominantBaseline="central" fontWeight={800} fill={st === 'gangguan' ? '#dc2626' : '#b45309'}>{st === 'gangguan' ? '✕' : '▲'}</text>
             </g>
           )
         })}
