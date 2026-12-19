@@ -51,7 +51,7 @@ export function freeRect(W: number, H: number): Rect {
 }
 
 const MIN_D = 1.6
-const MAX_D = 34
+const MAX_D = 60
 const EYE = 1.6
 
 export function CameraRig() {
@@ -254,7 +254,7 @@ export function CameraRig() {
       if (c) {
         c.target.x = THREE.MathUtils.clamp(c.target.x, -8, 11)
         c.target.z = THREE.MathUtils.clamp(c.target.z, -6.5, 6.5)
-        c.target.y = THREE.MathUtils.clamp(c.target.y, 0, 3)
+        c.target.y = THREE.MathUtils.clamp(c.target.y, 0, 3.4)
         if (camera.position.y < 0.35) camera.position.y = 0.35
       }
       return

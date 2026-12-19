@@ -111,7 +111,7 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
   const pref = a.prefer ?? DEVICE_MAP[a.ids[0]]?.view
   const pdir = pref ? new THREE.Vector3(pref.pos[0] - pref.target[0], pref.pos[1] - pref.target[1], pref.pos[2] - pref.target[2]).normalize() : new THREE.Vector3(0.45, 0.6, 0.66).normalize()
   const az0 = Math.atan2(pdir.x, pdir.z)
-  const el0 = THREE.MathUtils.clamp(Math.asin(pdir.y), 0.2, 1.15)
+  const el0 = THREE.MathUtils.clamp(Math.asin(pdir.y), 0.2, 1.45)
 
   const cam = new THREE.PerspectiveCamera(a.fov, W / H, 0.1, 200)
   const off = viewOffsetFor(W, H, free)
@@ -219,7 +219,7 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
   const dAz = [0, 20, -20, 40, -40, 65, -65, 90, -90, 130, -130, 180]
   const dEl = [0, 15, 30, -10, 45]
   for (const da of dAz) for (const de of dEl) {
-    const el = THREE.MathUtils.clamp(el0 + THREE.MathUtils.degToRad(de), 0.12, 1.3)
+    const el = THREE.MathUtils.clamp(el0 + THREE.MathUtils.degToRad(de), 0.12, 1.48)
     cands.push({ az: az0 + THREE.MathUtils.degToRad(da), el, cost: Math.abs(da) + Math.abs(de) * 0.8 })
   }
   cands.sort((p, q) => p.cost - q.cost)
