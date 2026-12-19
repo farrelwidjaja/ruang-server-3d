@@ -12,6 +12,8 @@ const overlaps = (a: Rect, b: Rect, pad = 3) =>
 
 /** Jarak kamera terjauh tempat label masih ditampilkan, menurut prioritasnya (3 = utama). */
 const MAX_DIST: Record<number, number> = { 1: 8.5, 2: 15, 3: Infinity }
+/** Jarak kamera ke baris rak di atasnya label rak diringkas menjadi satu label per baris. */
+const ROW_FAR = 9.5
 
 /**
  * Menempelkan label DOM ke perangkatnya setiap bingkai.
@@ -112,6 +114,10 @@ export function LabelTracker() {
       if (a.e.priority !== b.e.priority) return b.e.priority - a.e.priority
       return a.dist - b.dist
     })
+    // kamera jauh dari baris rak: label rak satu per satu diganti satu label per baris,
+    // kecuali rak yang dipilih atau yang sedang bermasalah. Saat kamera mendekat, label rak kembali.
+    const rowFar: Record<string, boolean> = {}
+    for (const e of rt.entries) if (e.rowGroup) rowFar[e.rowGroup] = camera.position.distanceTo(new THREE.Vector3(...e.anchor)) > ROW_FAR
     const placed: Rect[] = [...reserved.current]
     for (const it of items) {
       const el = rt.els.get(it.e.id)
@@ -120,7 +126,11 @@ export function LabelTracker() {
       const sz = rt.sizes.get(it.e.id)
       if (!el || !line || !dot) continue
       const isFocus = it.e.id === rt.focus
-      const tooFar = !isFocus && it.dist > (MAX_DIST[it.e.priority] ?? Infinity)
+      const groupedAway = !isFocus && (
+        (it.e.rowGroup && !rowFar[it.e.rowGroup]) ||
+        (it.e.rackRow && rowFar[it.e.rackRow] && (!it.e.status || it.e.status === 'normal'))
+      )
+      const tooFar = groupedAway || (!isFocus && it.dist > (MAX_DIST[it.e.priority] ?? Infinity))
       if (!it.visible || !sz || tooFar || hidden.current.has(it.e.id)) {
         el.style.transform = 'translate(-9999px,-9999px)'
         line.setAttribute('visibility', 'hidden')

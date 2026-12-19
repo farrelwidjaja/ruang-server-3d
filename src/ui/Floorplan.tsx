@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../state/store.ts'
-import { DEVICES, type Device } from '../data/devices.ts'
+import { DEVICE_MAP, activeDevices, type Device } from '../data/devices.ts'
 import { ROOM, RACKS, rackPosition } from '../data/racks.ts'
 import { heatGrid, heatColor, GRID_W, GRID_H, CELL } from '../sim/heat.ts'
 import { deviceStatus } from './labels.ts'
@@ -28,6 +28,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 })
   const svg = useRef<SVGSVGElement>(null)
   const camG = useRef<SVGGElement>(null)
+  // bagian denah yang terlihat dan ukuran segitiga kamera, dibaca oleh pembaru posisi kamera
+  const visRef = useRef({ x0: VB.x, x1: VB.x + VB.w, y0: VB.y, y1: VB.y + VB.h, m: 0.3 })
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null)
   const [size, setSize] = useState({ w: 1000, h: 600 })
   useEffect(() => {
@@ -54,8 +56,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       raf = requestAnimationFrame(loop)
       if (t - last < 120 || !camG.current) return
       last = t
-      const x = Math.max(VB.x + 0.3, Math.min(VB.x + VB.w - 0.3, camRuntime.x))
-      const z = Math.max(VB.y + 0.3, Math.min(VB.y + VB.h - 0.3, camRuntime.z))
+      // segitiga arah pandang selalu utuh di dalam bingkai: bila kamera di luar bagian yang terlihat,
+      // penandanya ditahan di tepi bingkai sambil tetap menunjuk ke arah pandang
+      const vr = visRef.current
+      const fit = (p: number, a: number, b2: number) => (b2 - a < 2 * vr.m ? (a + b2) / 2 : Math.max(a + vr.m, Math.min(b2 - vr.m, p)))
+      const x = fit(camRuntime.x, vr.x0, vr.x1)
+      const z = fit(camRuntime.z, vr.y0, vr.y1)
       camG.current.setAttribute('transform', `translate(${x} ${z}) rotate(${(-camRuntime.yaw * 180) / Math.PI + 180})`)
     }
     raf = requestAnimationFrame(loop)
@@ -83,12 +89,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   useEffect(() => {
     if (mode !== 'full') {
       // peta kecil yang sedang diperbesar ikut bergeser ke perangkat yang dipilih
-      const d = focus ? DEVICES.find((x) => x.id === focus) : null
-      if (d) setView((v) => (v.k > 1 ? { ...v, x: d.plan[0] - VB.x - VB.w / v.k / 2, y: d.plan[1] - VB.y - VB.h / v.k / 2 } : v))
+      const d = focus ? DEVICE_MAP[focus] : null
+      if (d) setView((v) => (v.k > 1 ? clampView({ ...v, x: d.plan[0] - VB.x - VB.w / v.k / 2, y: d.plan[1] - VB.y - VB.h / v.k / 2 }) : v))
       return
     }
     if (!focus) { setView(homeView()); return }
-    const d = DEVICES.find((x) => x.id === focus)
+    const d = DEVICE_MAP[focus]
     if (!d) return
     const nk = Math.max(1.7, narrow ? VB.w / 10 : 1.7)
     const w = VB.w / nk
@@ -102,14 +108,19 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
   const k = view.k
   const vb = `${VB.x + view.x} ${VB.y + view.y} ${VB.w / k} ${VB.h / k}`
+  // denah tidak pernah digeser melewati tepinya, jadi tidak ada ruang kosong dan tidak ada bagian yang lari keluar bingkai
+  const clampView = (v: { k: number; x: number; y: number }) => {
+    const w = VB.w / v.k
+    const h = VB.h / v.k
+    return { k: v.k, x: Math.min(Math.max(v.x, 0), VB.w - w), y: Math.min(Math.max(v.y, 0), VB.h - h) }
+  }
+  // zoom berpusat pada titik tengah yang sedang terlihat: denah tidak melompat ke tempat lain
   const zoomBy = (f: number) => setView((v) => {
     const nk = Math.min(5, Math.max(1, v.k * f))
     if (nk === 1) return homeView()
-    // perbesar ke arah perangkat yang sedang dipilih; kalau tidak ada, jaga titik tengah tetap di tengah
-    const fd = focus ? DEVICES.find((x) => x.id === focus) : null
-    const cx = fd ? fd.plan[0] - VB.x : v.x + VB.w / v.k / 2
-    const cy = fd ? fd.plan[1] - VB.y : v.y + VB.h / v.k / 2
-    return { k: nk, x: cx - VB.w / nk / 2, y: cy - VB.h / nk / 2 }
+    const cx = v.x + VB.w / v.k / 2
+    const cy = v.y + VB.h / v.k / 2
+    return clampView({ k: nk, x: cx - VB.w / nk / 2, y: cy - VB.h / nk / 2 })
   })
   const toWorld = (dx: number, dy: number) => {
     const r = svg.current?.getBoundingClientRect()
@@ -130,7 +141,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     const [wx, wy] = toWorld(dx, dy)
     d.x = e.clientX
     d.y = e.clientY
-    setView((v) => ({ ...v, x: v.x - wx, y: v.y - wy }))
+    setView((v) => clampView({ ...v, x: v.x - wx, y: v.y - wy }))
   }
   const onUp = () => { setTimeout(() => { drag.current = null }, 0) }
   const onWheel = (e: React.WheelEvent) => { if (mode === 'full' || e.ctrlKey) zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2) }
@@ -149,10 +160,13 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const visH = size.h / Math.max(1, pxPerUnit)
   const cxView = VB.x + view.x + VB.w / k / 2
   const cyView = VB.y + view.y + VB.h / k / 2
+  const camScale = Math.max(1, fs * 2.2)
+  visRef.current = { x0: cxView - visW / 2, x1: cxView + visW / 2, y0: cyView - visH / 2, y1: cyView + visH / 2, m: camScale * 2.5 }
+  const clampY = (y: number, h: number) => Math.min(cyView + visH / 2 - h / 2 - fs * 0.3, Math.max(cyView - visH / 2 + h / 2 + fs * 0.3, y))
   const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
   const smallRacks = 0.6 * pxPerUnit < 24
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
-  const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
+  const devices = activeDevices(sc).filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
     .sort((a, b2) => (a.id === focus ? 1 : 0) - (b2.id === focus ? 1 : 0))
 
@@ -171,10 +185,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     // baris rak yang sempit diberi satu label per baris
     if (smallRacks) {
       for (const [row, z] of [['A', -1.15], ['B', 1.15]] as const) {
-        const text = `Rak ${row}1–${row}4`
+        const count = devices.filter((d) => d.kind === 'rack' && d.id.startsWith(`rak-${row.toLowerCase()}`)).length
+        const text = `Rak ${row}1–${row}${count}`
         const sz = sizeOf(text, undefined, fs)
         const y = z < 0 ? z - 0.55 - sz.h / 2 - fs * 0.15 : z + 0.55 + sz.h / 2 + fs * 0.15
-        const r = { x: -1.15, y, ...sz }
+        const r = { x: clampX(-1.15, sz.w), y: clampY(y, sz.h), ...sz }
         placed.push(r)
         labels.push({ key: `row-${row}`, text, status: 'normal', fs, ...r })
       }
@@ -189,7 +204,9 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       const off = x > cxView + visW / 2 ? 1 : x < cxView - visW / 2 ? -1 : 0
       const offY = z > cyView + visH / 2 || z < cyView - visH / 2
       if (offY && !isFocus) continue
-      const text = off === 1 ? `${d.short} →` : off === -1 ? `← ${d.short}` : d.short
+      // di dalam kotak rak yang sempit cukup kodenya (A1); di luar kotak selalu nama lengkap
+      const nm = inside ? d.name.replace('Rak ', '') : d.short
+      const text = off === 1 ? `${nm} →` : off === -1 ? `← ${nm}` : nm
       const mark = st === 'gangguan' ? ' ✕' : st === 'peringatan' ? ' ▲' : ''
       const sub = rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined
       const f = inside ? fs * 0.85 : fs
@@ -201,7 +218,10 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       // AC menempel di dinding barat: labelnya di sisi kanan kotak supaya tidak keluar ruangan
       const lx0 = d.kind === 'crac' ? x + w / 2 + sz.w / 2 + fs * 0.2 : x
       const lx = inside ? lx0 : clampX(lx0, sz.w)
-      const r = { x: lx, y, ...sz }
+      const ly = inside ? y : clampY(y, sz.h)
+      // label di dalam rak yang tidak muat utuh di bingkai tidak digambar, supaya tidak ada tulisan terpotong
+      if (inside && (Math.abs(lx - cxView) > visW / 2 - sz.w / 2 || Math.abs(ly - cyView) > visH / 2 - sz.h / 2)) continue
+      const r = { x: lx, y: ly, ...sz }
       if (!isFocus && !free(r)) continue
       placed.push(r)
       labels.push({ key: d.id, text, sub, status: inside && smallRacks ? 'normal' : st, fs: f, inside, focus: isFocus, ...r })
@@ -236,7 +256,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         {heatUrl && <image href={heatUrl} x={ROOM.minX} y={ROOM.minZ} width={GRID_W * CELL} height={GRID_H * CELL} preserveAspectRatio="none" opacity={0.9} />}
         {/* jendela di dinding timur */}
         <line x1={ROOM.maxX} y1={-4.4} x2={ROOM.maxX} y2={-0.4} stroke="#7cb4e6" strokeWidth={0.18} />
-        <text x={9.4} y={3.0} fontSize={fs} className="plan-area"><tspan x={9.4}>Luar </tspan><tspan x={9.4} dy={fs * 1.15}>gedung</tspan></text>
+        {(() => {
+          // satu baris utuh di halaman luar, selalu di dalam bingkai
+          const w = 11 * fs * 0.6
+          return <text x={clampX(9.9, w)} y={clampY(5.2, fs * 1.2)} fontSize={fs} className="plan-area" dominantBaseline="central">Luar gedung</text>
+        })()}
 
         {/* lapisan sederhana di denah */}
         {layer === 'power' && <PowerPlan phase={sc.power} />}
@@ -281,7 +305,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         })}
         {webgl && (
           <g ref={camG} className="plan-cam" aria-hidden="true">
-            <g transform={`scale(${Math.max(1, fs * 2.2)})`}>
+            <g transform={`scale(${camScale})`}>
               <path d="M0 0 L-1 -2.4 L1 -2.4 Z" fill="#ff7a1a" opacity={0.4} stroke="#c2410c" strokeWidth={0.05} />
               <circle r={0.3} fill="#ff7a1a" stroke="#111" strokeWidth={0.07} />
             </g>

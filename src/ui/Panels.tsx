@@ -1,5 +1,5 @@
 import { useStore, type Layer, type Quality } from '../state/store.ts'
-import { DEVICES, KIND_ICON, type DeviceKind } from '../data/devices.ts'
+import { activeDevices, KIND_ICON, type DeviceKind } from '../data/devices.ts'
 import { deviceStatus } from './labels.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
@@ -30,7 +30,7 @@ export function DeviceList() {
         <section key={title}>
           <h3>{title}</h3>
           <ul className="dev-list">
-            {DEVICES.filter((d) => kinds.includes(d.kind)).map((d) => {
+            {activeDevices(sc).filter((d) => kinds.includes(d.kind)).map((d) => {
               const rs = b.racks[d.id]
               return (
                 <li key={d.id}>

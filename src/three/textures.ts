@@ -9,6 +9,8 @@ function canvas(w: number, h: number) {
   c.width = w
   c.height = h
   const g = c.getContext('2d')!
+  // spasi antarkata sedikit dilebarkan supaya tulisan papan nama tidak terbaca menempel
+  if ('wordSpacing' in g) (g as CanvasRenderingContext2D & { wordSpacing: string }).wordSpacing = '0.12em'
   return { c, g }
 }
 
@@ -340,17 +342,9 @@ export function grilleTexture(kind: 'crac' | 'generator' | 'ups') {
   g.fillRect(0, 0, 256, 512)
   const slat = kind === 'crac' ? '#9aa3ad' : kind === 'generator' ? '#8a6510' : '#171a1e'
   g.fillStyle = slat
-  const startY = kind === 'crac' ? 150 : 40
+  // AC: bagian atas dibiarkan polos untuk papan nama dan stiker status, kisi-kisi mulai di bawahnya
+  const startY = kind === 'crac' ? 215 : 40
   for (let y = startY; y < 490; y += 12) g.fillRect(24, y, 208, 5)
-  if (kind === 'crac') {
-    // panel kendali kecil
-    g.fillStyle = '#1f2328'
-    g.fillRect(70, 30, 116, 70)
-    g.fillStyle = '#5fd4ff'
-    g.fillRect(80, 40, 96, 30)
-    g.fillStyle = '#ff7a1a'
-    g.fillRect(80, 80, 30, 10)
-  }
   return tex(c)
 }
 

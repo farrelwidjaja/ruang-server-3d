@@ -43,8 +43,12 @@ function FloorText({ tex, z }: { tex: THREE.Texture; z: number }) {
   useFrame(({ camera }) => {
     const g = ref.current
     if (!g) return
-    // dibaca dari sisi kamera: putar 180° bila kamera berada di sisi utara tulisan
-    const want = camera.position.z < z - 0.05 ? Math.PI : 0
+    // tulisan lantai selalu tegak di layar: arah "atas" layar diproyeksikan ke lantai, lalu tulisan
+    // diputar 180° bila atasnya berlawanan. Berlaku untuk sudut miring maupun tampak atas.
+    const e = camera.matrixWorld.elements
+    let upZ = e[6] // sumbu atas kamera, komponen z
+    if (Math.abs(upZ) < 0.05) upZ = -e[10] // kamera hampir mendatar: pakai arah pandang
+    const want = upZ > 0 ? Math.PI : 0
     if (g.rotation.y !== want) g.rotation.y = want
   })
   return (

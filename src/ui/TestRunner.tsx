@@ -161,7 +161,7 @@ export default function TestRunner() {
             <img src={r.img} alt="" />
             <figcaption>
               <strong>{r.pass ? 'LULUS' : 'GAGAL'}</strong> {r.name}<br />
-              terlihat {Math.round(r.seen * 100)}% · {r.inside ? 'utuh di area bebas' : 'terpotong'} · geser {Math.round(r.offset * 100)}%
+              terlihat {Math.round(r.seen * 100)}% · {r.inside ? 'utuh di area bebas' : 'terpotong'} · geser {Math.round(r.offset * 100)}%{' '}
               {r.note && <><br /><span>{r.note}</span></>}
             </figcaption>
           </figure>

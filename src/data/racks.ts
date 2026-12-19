@@ -43,7 +43,7 @@ export interface RackDef {
   id: string
   name: string
   row: 'A' | 'B'
-  index: number // 0..3 dari barat ke timur
+  index: number // 0..3 dari barat ke timur (4..5 untuk rak tambahan sandbox)
   role: string
   units: RackUnit[]
 }
@@ -148,6 +148,28 @@ export const RACKS: RackDef[] = [
     ]),
   },
 ]
+
+/**
+ * Rak tambahan yang bisa dipasang di sandbox, sesuai urutan pemasangan. Ujung timur kedua baris
+ * masih punya ruang untuk dua rak per baris sebelum lorong jalan ke UPS. Rak baru datang hampir
+ * kosong: hanya panel kabel dan switch rak, seperti rak sungguhan yang baru dipasang.
+ */
+export const EXTRA_RACKS: RackDef[] = ([['A', 4], ['B', 4], ['A', 5], ['B', 5]] as const).map(([row, index]) => {
+  const id = `rak-${row.toLowerCase()}${index + 1}`
+  const code = `${row}${index + 1}`
+  return {
+    id, name: `Rak ${code}`, row, index, role: 'Rak baru dari sandbox (masih kosong)',
+    units: stack(id, [['patch', `Panel kabel ${code}`], ['tor', `Switch rak ${code}`]]),
+  }
+})
+
+/** Semua rak yang mungkin ada (8 rak awal ditambah rak sandbox). */
+export const ALL_RACKS: RackDef[] = [...RACKS, ...EXTRA_RACKS]
+
+/** Rak yang sedang terpasang: 8 rak awal ditambah rak yang dipasang lewat sandbox. */
+export function activeRacks(sc: { extraRacks?: number }): RackDef[] {
+  return [...RACKS, ...EXTRA_RACKS.slice(0, Math.max(0, Math.min(EXTRA_RACKS.length, sc.extraRacks ?? 0)))]
+}
 
 /** Server yang mati di misi 3, beserta kembarannya di rak lain. */
 export const MISSION_SERVER_DOWN = { rack: 'rak-b2', unitName: 'Server Aplikasi B2 03', twinRack: 'rak-a2', twinName: 'Server Aplikasi A2 03' }

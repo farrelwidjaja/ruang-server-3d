@@ -1,8 +1,10 @@
+import { useEffect } from 'react'
 import { Canvas, type GLProps } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../state/store.ts'
-import { RACKS } from '../data/racks.ts'
+import { activeRacks, rackPosition } from '../data/racks.ts'
+import { setExtraRackColliders } from './walk.ts'
 import { Room, Lights } from './Room.tsx'
 import { Rack } from './Rack.tsx'
 import { Crac, Ups, Batteries, Ats, Gardu, Generator, Noc, Door, FireSuppression, SmokeDetectors, Cctv, CCTV_DEF, CableTrays, Person, ExtraTargets } from './Equipment.tsx'
@@ -57,7 +59,7 @@ export function Scene() {
       )}
       <Lights shadows={shadows} />
       <Room />
-      {RACKS.map((r) => <Rack key={r.id} rack={r} />)}
+      <Racks />
       <Crac id="ac-1" z={-3.6} label="AC RUANGAN 1" />
       <Crac id="ac-2" z={-1.2} label="AC RUANGAN 2" />
       <Crac id="ac-3" z={1.2} label="AC CADANGAN" />
@@ -85,4 +87,12 @@ export function Scene() {
       <LabelTracker />
     </Canvas>
   )
+}
+
+/** Rak awal ditambah rak yang dipasang lewat sandbox. */
+function Racks() {
+  const extra = useStore((s) => s.scenario.extraRacks)
+  const racks = activeRacks({ extraRacks: extra })
+  useEffect(() => { setExtraRackColliders(racks.slice(8).map((r) => rackPosition(r))) }, [extra]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{racks.map((r) => <Rack key={r.id} rack={r} />)}</>
 }

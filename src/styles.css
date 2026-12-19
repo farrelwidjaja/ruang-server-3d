@@ -19,6 +19,7 @@
 }
 
 * { box-sizing: border-box; }
+button, input, select, textarea { word-spacing: inherit; letter-spacing: inherit; }
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
@@ -26,6 +27,9 @@ body {
   font-family: var(--font);
   font-size: 16px;
   line-height: 1.5;
+  /* spasi antarkata huruf ini sempit, terutama tebal dan di dekat angka; dilebarkan sedikit supaya
+     "Soal 1 dari 12" atau "24 jam" tidak terbaca menempel */
+  word-spacing: 0.1em;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: rgba(255, 122, 26, 0.25);
   overflow: hidden;
@@ -119,7 +123,7 @@ button { touch-action: manipulation; }
 }
 .tag.is-device { cursor: pointer; }
 .tag .short { display: none; }
-.tag.is-short { font-size: 13px; padding: 3px 7px; }
+.tag.is-short { font-size: 14px; padding: 3px 8px; }
 .tag.is-short .full { display: none; }
 .tag.is-short .short { display: inline; }
 .tag.is-short:not(.is-focus) .tag-detail { display: none; }

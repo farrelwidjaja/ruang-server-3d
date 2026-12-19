@@ -25,9 +25,17 @@ export const COLLIDERS: Rect[] = [
 
 const R = 0.28
 
+/** Rak tambahan dari sandbox ikut menghalangi langkah; diisi ulang saat jumlah rak berubah. */
+export const extraColliders: Rect[] = []
+export function setExtraRackColliders(list: Array<[number, number, number]>) {
+  extraColliders.length = 0
+  for (const [x, , z] of list) extraColliders.push([x - RACK_W / 2, z - RACK_D / 2, x + RACK_W / 2, z + RACK_D / 2])
+}
+
 function hits(x: number, z: number) {
   if (x < ROOM.minX + R || x > ROOM.maxX - R || z < ROOM.minZ + R || z > ROOM.maxZ - R) return true
-  return COLLIDERS.some(([a, b, c, d]) => x > a - R && x < c + R && z > b - R && z < d + R)
+  const hit = ([a, b, c, d]: Rect) => x > a - R && x < c + R && z > b - R && z < d + R
+  return COLLIDERS.some(hit) || extraColliders.some(hit)
 }
 
 /** Geser posisi, tapi tidak bisa menembus rak dan dinding (dicek per sumbu supaya bisa "menyusur"). */

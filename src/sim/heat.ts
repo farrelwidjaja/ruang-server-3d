@@ -1,5 +1,5 @@
 // Peta suhu: dipakai oleh lantai 3D dan denah 2D supaya warnanya sama persis.
-import { RACKS, ROOM, rackPosition, RACK_W, RACK_D } from '../data/racks.ts'
+import { activeRacks, ROOM, rackPosition, RACK_W, RACK_D } from '../data/racks.ts'
 import type { Building, Scenario } from './model.ts'
 
 export const HEAT_MIN = 18
@@ -44,11 +44,11 @@ export function heatGrid(b: Building, sc: Scenario): Float32Array {
     for (let j = Math.max(0, j0); j < Math.min(GRID_H, j1); j++) for (let i = Math.max(0, i0); i < Math.min(GRID_W, i1); i++) g[j * GRID_W + i] = t
   }
   g.fill(b.roomTemp)
-  const xs = RACKS.map((r) => rackPosition(r)[0])
+  const xs = activeRacks(sc).map((r) => rackPosition(r)[0])
   const minX = Math.min(...xs) - RACK_W / 2
   const maxX = Math.max(...xs) + RACK_W / 2
   // lorong panas: ikut suhu udara keluar rak di depannya
-  for (const r of RACKS) {
+  for (const r of activeRacks(sc)) {
     const [x, , z] = rackPosition(r)
     const s = b.racks[r.id]
     const sgn = Math.sign(z)
@@ -66,7 +66,7 @@ export function heatGrid(b: Building, sc: Scenario): Float32Array {
   }
   // simpan nilai asli bagian tengah lorong, supaya penghalusan tidak memudarkan suhu yang tertulis di skala
   const cores: Array<[number, number, number, number, number]> = []
-  for (const r of RACKS) {
+  for (const r of activeRacks(sc)) {
     const [x, , z] = rackPosition(r)
     const sgn = Math.sign(z)
     const zr = z + sgn * RACK_D / 2

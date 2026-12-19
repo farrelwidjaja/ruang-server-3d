@@ -403,7 +403,7 @@ export function WalkBadge() {
   if (camMode !== 'walk') return null
   return (
     <div className="walk-badge" role="status">
-      <Icon name="walk" size={18} /> Mode jalan aktif
+      <Icon name="walk" size={18} /> Mode jalan aktif{' '}
       <button type="button" className="btn btn-sm" onClick={() => { const s = useStore.getState(); s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }}>Keluar</button>
     </div>
   )

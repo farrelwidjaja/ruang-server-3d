@@ -1,6 +1,6 @@
 // Isi label yang menempel pada perangkat di adegan 3D.
-import { DEVICES, type V3 } from '../data/devices.ts'
-import { RACKS, RACK_U, rackPosition } from '../data/racks.ts'
+import { activeDevices, type V3 } from '../data/devices.ts'
+import { RACKS, RACK_U, rackPosition, activeRacks } from '../data/racks.ts'
 import type { Building, Scenario, Status } from '../sim/model.ts'
 import { fmt1, fmt2 } from '../sim/model.ts'
 import type { Layer } from '../state/store.ts'
@@ -17,6 +17,10 @@ export interface LabelEntry {
   tone?: 'info' | 'cold' | 'hot' | 'power' | 'off' | 'net' | 'sec'
   /** Ikon di depan tulisan, supaya arti warna tidak hanya dari warna. */
   icon?: string
+  /** Baris rak tempat label rak ini berada; dipakai untuk meringkas label rak saat kamera jauh. */
+  rackRow?: 'A' | 'B'
+  /** Label ringkas satu baris rak (misalnya "Rak A1–A4"), hanya tampil saat kamera jauh. */
+  rowGroup?: 'A' | 'B'
 }
 
 export function deviceStatus(id: string, b: Building, sc: Scenario): Status {
@@ -36,7 +40,7 @@ export function deviceStatus(id: string, b: Building, sc: Scenario): Status {
 
 export function buildLabels(layer: Layer, focus: string | null, b: Building, sc: Scenario, narrow: boolean): LabelEntry[] {
   const out: LabelEntry[] = []
-  for (const d of DEVICES) {
+  for (const d of activeDevices(sc)) {
     if (d.layerOnly && d.layerOnly !== layer && focus !== d.id) continue
     if (d.kind === 'person' && narrow && focus !== d.id) continue
     const status = deviceStatus(d.id, b, sc)
@@ -63,7 +67,16 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
       priority: focus === d.id ? 10 : d.layerOnly && d.layerOnly === layer ? 4 : d.priority,
       device: d.id,
       tone: d.kind === 'aisle-cold' ? 'cold' : d.kind === 'aisle-hot' ? 'hot' : undefined,
+      rackRow: d.kind === 'rack' ? (d.id[4].toUpperCase() as 'A' | 'B') : undefined,
     })
+  }
+  // label ringkas per baris rak untuk tampilan jauh, supaya delapan label rak tidak berdesakan
+  for (const row of ['A', 'B'] as const) {
+    const racks = activeRacks(sc).filter((r) => r.row === row)
+    const xs = racks.map((r) => rackPosition(r)[0])
+    const z = rackPosition(racks[0])[2]
+    const text = `Rak ${row}1–${row}${racks.length}`
+    out.push({ id: `g-row-${row}`, text, short: text, anchor: [(Math.min(...xs) + Math.max(...xs)) / 2, 2.15, z], priority: 3, rowGroup: row })
   }
   // label tambahan per lapisan
   const tag = (id: string, text: string, anchor: V3, tone: LabelEntry['tone'], short = text, icon?: string) => out.push({ id, text, short, anchor, priority: 4, tone, icon })

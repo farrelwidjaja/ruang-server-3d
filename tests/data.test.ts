@@ -110,5 +110,35 @@ ok(scoreOf([{ wrong: 3, hints: 3 }]).total === 10, 'skor terendah 10')
   ok(r3 < 80 && g3 < 140, 'suhu 19°C berwarna biru')
 }
 
+
+// --- revisi kecil: rak tambahan sandbox ---
+{
+  const { activeRacks, EXTRA_RACKS } = await import('../src/data/racks.ts')
+  const { rackLimits } = await import('../src/sim/model.ts')
+  const { activeDevices } = await import('../src/data/devices.ts')
+  const lim = rackLimits()
+  ok(lim.max >= 9 && lim.max <= RACKS.length + EXTRA_RACKS.length, `batas rak masuk akal (${lim.max})`)
+  ok(lim.max === Math.min(lim.bySpace, lim.byPower, lim.byCooling), 'batas rak = batas terkecil')
+  const sc2 = { ...BASE_SCENARIO, extraRacks: 2 }
+  const b2 = building(sc2, live)
+  ok(activeRacks(sc2).length === 10 && Object.keys(b2.racks).length === 10, 'dua rak tambahan dihitung di gedung')
+  ok(b2.itKw > b.itKw, 'rak tambahan menambah daya IT')
+  ok(activeDevices(sc2).filter((d) => d.kind === 'rack').length === 10, 'rak tambahan punya perangkat')
+  ok(DEVICE_MAP['rak-a5'] && DEVICE_MAP['rak-a5'].name === 'Rak A5', 'rak A5 terdaftar')
+  const back = building({ ...sc2, extraRacks: 0 }, live)
+  ok(Object.keys(back.racks).length === 8 && back.itKw === b.itKw, 'kembali ke 8 rak persis seperti awal')
+  // ruang lantai: rak tambahan tidak menimpa rak lain
+  const pos = activeRacks({ extraRacks: EXTRA_RACKS.length }).map((r) => `${r.row}${r.index}`)
+  ok(new Set(pos).size === pos.length, 'posisi rak tidak ada yang sama')
+}
+// --- revisi kecil: aritmetika skor misi ---
+{
+  const a = scoreOf([{ wrong: 1, hints: 1 }, { wrong: 0, hints: 0 }])
+  ok(a.total === 100 - 30 - 10 && a.total === 60, `skenario A: 1 salah + 1 petunjuk = 60 (dapat ${a.total})`)
+  const bb = scoreOf([{ wrong: 0, hints: 0 }, { wrong: 0, hints: 0 }, { wrong: 0, hints: 0 }])
+  ok(bb.total === 100, `skenario B: semua benar tanpa petunjuk = 100 (dapat ${bb.total})`)
+  const c = scoreOf([{ wrong: 3, hints: 3 }])
+  ok(c.total === 10, `skor tidak turun di bawah 10 (dapat ${c.total})`)
+}
 console.log(`\n${pass} lulus, ${fail} gagal`)
 if (fail) process.exit(1)

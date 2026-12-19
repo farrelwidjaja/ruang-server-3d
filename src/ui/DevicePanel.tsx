@@ -1,6 +1,6 @@
 import { useStore } from '../state/store.ts'
 import { DEVICE_MAP, KIND_ICON } from '../data/devices.ts'
-import { RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, UNIT_KIND_STYLE, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
+import { ALL_RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, UNIT_KIND_STYLE, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
 import {
   rackUnits, unitDown, rackNetwork, fmt1, fmt2, CRAC_CAPACITY_KW, UPS_CAPACITY_KW, GENERATOR_KW, GENERATOR_TANK_L, GENERATOR_FUEL_PCT,
   STANDBY_CRAC, type Building, type Scenario, type Status,
@@ -114,8 +114,10 @@ export function DevicePanel() {
   const d = DEVICE_MAP[id]
   if (!d) return null
   const status = deviceStatus(id, b, sc)
-  const rack = RACKS.find((r) => r.id === id)
+  const rack = ALL_RACKS.find((r) => r.id === id)
   const rs = b.racks[id]
+  // rak sandbox yang sudah dilepas tidak punya panel lagi
+  if (rack && !rs) return null
   return (
     <div className="panel-body">
       <header className="panel-head">

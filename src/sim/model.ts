@@ -1,5 +1,5 @@
 // Model simulasi: semua angka yang tampil di situs dihitung di sini dari isi rak dan skenario.
-import { RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, MISSION_SERVER_DOWN, type RackDef, type RackUnit } from '../data/racks.ts'
+import { RACKS, EXTRA_RACKS, activeRacks, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, MISSION_SERVER_DOWN, type RackDef, type RackUnit } from '../data/racks.ts'
 
 export type Status = 'normal' | 'peringatan' | 'gangguan'
 export type PowerPhase = 'normal' | 'pln-padam' | 'generator'
@@ -14,10 +14,12 @@ export interface Scenario {
   extra: Record<string, RackUnit[]>
   /** Unit server yang dilepas di sandbox (id unit). */
   removed: string[]
+  /** Jumlah rak baru yang dipasang lewat sandbox (0 = hanya 8 rak awal). */
+  extraRacks: number
 }
 
 export const BASE_SCENARIO: Scenario = {
-  power: 'normal', failedCrac: null, standbyOn: false, serverDown: false, netCut: false, extra: {}, removed: [],
+  power: 'normal', failedCrac: null, standbyOn: false, serverDown: false, netCut: false, extra: {}, removed: [], extraRacks: 0,
 }
 
 export const CRAC_CAPACITY_KW = 26 // panas yang bisa dibuang satu AC ruangan
@@ -66,7 +68,8 @@ export const DUAL_UPLINK: Record<string, boolean> = {
 
 export function rackNetwork(rack: RackDef, sc: Scenario): RackStats['network'] {
   if (!sc.netCut || rack.row !== 'B') return 'normal'
-  return DUAL_UPLINK[rack.id] ? 'cadangan' : 'putus'
+  // rak baru dari sandbox dipasang dengan dua kabel, seperti rak lain yang sehat
+  return DUAL_UPLINK[rack.id] !== false ? 'cadangan' : 'putus'
 }
 
 export function baseInlet(kw: number) {
@@ -145,7 +148,7 @@ export function wobble(t: number, seed: number, amp: number) {
 
 export function building(sc: Scenario, live: Live): Building {
   const racks: Record<string, RackStats> = {}
-  for (const r of RACKS) racks[r.id] = rackStats(r, sc, live.heatOffset)
+  for (const r of activeRacks(sc)) racks[r.id] = rackStats(r, sc, live.heatOffset)
   const itKw = r1(Object.values(racks).reduce((s, r) => s + r.kw, 0))
   const upsLossKw = r1(UPS_LOSS * itKw)
   const heatKw = r1(itKw + upsLossKw + LIGHTING_KW)
@@ -177,7 +180,7 @@ export function building(sc: Scenario, live: Live): Building {
   else if (heatKw > coolingCapacityKw * 0.9) alerts.push({ status: 'peringatan', text: `Pendingin hampir penuh: panas ${fmt1(heatKw)} dari ${fmt1(coolingCapacityKw)} kW`, device: 'ac-1' })
   if (upsLoadPct > 100) alerts.push({ status: 'gangguan', text: `Beban UPS ${upsLoadPct}%, melebihi kemampuannya`, device: 'ups' })
   else if (upsLoadPct >= 85) alerts.push({ status: 'peringatan', text: `Beban UPS ${upsLoadPct}%, mendekati batas`, device: 'ups' })
-  for (const r of RACKS) {
+  for (const r of activeRacks(sc)) {
     const s = racks[r.id]
     for (const n of s.notes) alerts.push({ status: s.status === 'gangguan' && /melewati|terlalu|Kehilangan/.test(n) ? 'gangguan' : 'peringatan', text: `${r.name}: ${n}`, device: r.id })
   }
@@ -186,6 +189,23 @@ export function building(sc: Scenario, live: Live): Building {
     upsLoadKw, upsLoadPct, batteryPct: Math.round(live.batteryPct), batteryMinutes, fullBatteryMinutes,
     generatorOn, generatorLoadPct, fuelHours, coldAisle, hotAisle, alerts,
   }
+}
+
+/**
+ * Batas jumlah rak di ruangan ini. Dihitung seolah setiap rak nanti terisi rata-rata seperti
+ * 8 rak sekarang, lalu diambil yang paling kecil dari tiga batas: ruang lantai, kemampuan UPS,
+ * dan kemampuan pendingin (hanya 2 AC yang dihitung, karena AC ketiga adalah cadangan N+1).
+ */
+export function rackLimits() {
+  const base = RACKS.map((r) => rackStats(r, BASE_SCENARIO))
+  const avgKw = r2(base.reduce((sum, r) => sum + r.kw, 0) / RACKS.length)
+  const bySpace = RACKS.length + EXTRA_RACKS.length
+  const byPower = Math.floor((UPS_CAPACITY_KW - NOC_KW) / avgKw)
+  const coolingKw = (CRACS.length - 1) * CRAC_CAPACITY_KW
+  const byCooling = Math.floor((coolingKw - LIGHTING_KW) / (avgKw * (1 + UPS_LOSS)))
+  const max = Math.min(bySpace, byPower, byCooling)
+  const reason: 'ruang' | 'listrik' | 'pendingin' = max === byCooling ? 'pendingin' : max === byPower ? 'listrik' : 'ruang'
+  return { avgKw, bySpace, byPower, byCooling, coolingKw, max, reason }
 }
 
 export function heatTarget(sc: Scenario): number {

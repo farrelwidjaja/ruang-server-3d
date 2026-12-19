@@ -1,5 +1,5 @@
 // Daftar perangkat yang bisa diklik, dicari, dan dijelaskan.
-import { RACKS, rackPosition, RACK_H, RACK_D } from './racks.ts'
+import { RACKS, EXTRA_RACKS, rackPosition, RACK_H, RACK_D, type RackDef } from './racks.ts'
 
 export type DeviceKind =
   | 'rack' | 'crac' | 'ups' | 'battery' | 'ats' | 'generator' | 'noc' | 'door' | 'fire' | 'smoke' | 'cctv'
@@ -29,13 +29,13 @@ export interface Device {
   layerOnly?: 'power' | 'network' | 'security'
 }
 
-const rackDevices: Device[] = RACKS.map((r) => {
+function rackDevice(r: RackDef): Device {
   const [x, , z] = rackPosition(r)
   const front = r.row === 'A' ? 1 : -1
   return {
     id: r.id,
     name: r.name,
-    short: r.name.replace('Rak ', ''),
+    short: r.name,
     kind: 'rack',
     anchor: [x, RACK_H + 0.05, z],
     plan: [x, z, 0.6, RACK_D],
@@ -47,7 +47,10 @@ const rackDevices: Device[] = RACKS.map((r) => {
     analogy: 'Seperti rak buku tinggi, tapi isinya komputer pipih yang ditumpuk rapi per "laci" (unit U).',
     ifBroken: 'Kalau listrik atau pendingin rak ini bermasalah, semua perangkat di dalamnya bisa ikut mati bersamaan.',
   }
-})
+}
+const rackDevices: Device[] = RACKS.map(rackDevice)
+/** Perangkat untuk rak tambahan sandbox; hanya tampil bila rak itu sudah dipasang. */
+export const EXTRA_RACK_DEVICES: Device[] = EXTRA_RACKS.map(rackDevice)
 
 export const DEVICES: Device[] = [
   ...rackDevices,
@@ -246,7 +249,15 @@ export const DEVICES: Device[] = [
   },
 ]
 
-export const DEVICE_MAP: Record<string, Device> = Object.fromEntries(DEVICES.map((d) => [d.id, d]))
+export const DEVICE_MAP: Record<string, Device> = Object.fromEntries([...DEVICES, ...EXTRA_RACK_DEVICES].map((d) => [d.id, d]))
+
+/** Perangkat yang sedang ada di ruangan: semua perangkat tetap ditambah rak sandbox yang sudah dipasang. */
+export function activeDevices(sc: { extraRacks?: number }): Device[] {
+  const n = Math.max(0, Math.min(EXTRA_RACK_DEVICES.length, sc.extraRacks ?? 0))
+  if (!n) return DEVICES
+  const extra = EXTRA_RACK_DEVICES.slice(0, n)
+  return [...DEVICES.filter((d) => d.kind === 'rack'), ...extra, ...DEVICES.filter((d) => d.kind !== 'rack')]
+}
 
 export const OVERVIEW = { pos: [8.5, 11.5, 12.5] as V3, target: [0, 0.6, 0.3] as V3 }
 

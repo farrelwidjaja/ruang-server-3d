@@ -38,7 +38,7 @@ export function Crac({ id, z, label }: { id: string; z: number; label: string })
         <planeGeometry args={[1.4, 0.245]} />
         <meshBasicMaterial map={sign} toneMapped={false} />
       </mesh>
-      <mesh position={[0.456, 1.62, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[0.456, 1.52, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.6, 0.19]} />
         <meshBasicMaterial map={stateTex} toneMapped={false} />
       </mesh>
