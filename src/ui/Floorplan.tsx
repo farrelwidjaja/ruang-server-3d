@@ -41,7 +41,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const narrow = mode === 'full' && size.w < 520
   const homeView = () => {
     if (!narrow) return { k: 1, x: 0, y: 0 }
-    const nk = VB.w / 14.8
+    const nk = VB.w / 15.6
     return { k: nk, x: (ROOM.minX + ROOM.maxX) / 2 - VB.w / nk / 2 - VB.x, y: (ROOM.minZ + ROOM.maxZ) / 2 - VB.h / nk / 2 - VB.y }
   }
 
@@ -136,6 +136,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   // denah penuh: ukuran huruf dihitung dari piksel layar (sekitar 13 piksel); peta kecil memakai ukuran lama
   const pxPerUnit = Math.min(size.w / (VB.w / k), size.h / (VB.h / k))
   const fs = mode === 'mini' ? 0.34 / Math.sqrt(k) : 13 / Math.max(1, pxPerUnit)
+  // bagian dunia yang benar-benar terlihat (viewBox bisa melebar karena rasio layar)
+  const visW = size.w / Math.max(1, pxPerUnit)
+  const cxView = VB.x + view.x + VB.w / k / 2
+  const clampX = (x: number, w: number) => mode === 'mini' ? x : Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
+  const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 30
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
 
@@ -200,11 +205,16 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
                 y={(d.kind === 'rack' && !isFocus) || d.kind.startsWith('aisle') ? z : d.kind === 'rack' ? (z < 0 ? z - h / 2 - fs * 1.6 : z + h / 2 + fs * 1.0) : d.id === 'cctv-2' ? z + h / 2 + fs * 0.9 : z - h / 2 - fs * 0.9}
                 text={label}
                 sub={rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined}
-                status={st}
-                fs={d.kind === 'rack' && !isFocus ? fs * 0.85 : fs}
+                status={d.kind === 'rack' && !isFocus && smallRacks ? 'normal' : st}
+                fs={d.kind === 'rack' && !isFocus ? fs * (smallRacks ? 0.72 : 0.85) : fs}
                 inside={d.kind === 'rack' && !isFocus}
                 focus={isFocus}
+                clampX={d.kind === 'rack' && !isFocus ? undefined : clampX}
               />
+              {/* rak sempit: tanda status ditaruh di luar rak supaya tetap terbaca */}
+              {d.kind === 'rack' && !isFocus && smallRacks && st !== 'normal' && (
+                <text x={x} y={z < 0 ? z - h / 2 - fs * 0.55 : z + h / 2 + fs * 0.75} fontSize={fs * 0.9} textAnchor="middle" fontWeight={800} fill={st === 'gangguan' ? '#dc2626' : '#b45309'} pointerEvents="none">{st === 'gangguan' ? '✕' : '▲'}</text>
+              )}
             </g>
           )
         })}
@@ -224,12 +234,13 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   )
 }
 
-function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
+function PlanLabel({ x, y, text, sub, status, fs, inside, focus, clampX }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean; clampX?: (x: number, w: number) => number }) {
   const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
   const w = Math.max(text.length + mark.length, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.62 + fs * 0.8
   const h = fs * (sub && !inside ? 2.5 : 1.5)
+  const lx = clampX ? clampX(x, w) : x
   return (
-    <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">
+    <g transform={`translate(${lx} ${y})`} className="plan-label" pointerEvents="none">
       {!inside && <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={fs * 0.3} fill={focus ? '#ff7a1a' : '#ffffff'} stroke="#111827" strokeWidth={fs * 0.08} />}
       <text textAnchor="middle" dominantBaseline="central" y={sub && !inside ? -fs * 0.45 : 0} fontSize={fs} fill={inside ? '#ffffff' : '#111827'} fontWeight={700}>
         {text}{mark}
