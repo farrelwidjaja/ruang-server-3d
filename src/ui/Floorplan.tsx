@@ -185,7 +185,9 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
           const st = deviceStatus(d.id, b, sc)
           const isFocus = focus === d.id
           const rs = b.racks[d.id]
-          const label = d.kind === 'rack' ? d.short : mode === 'mini' ? d.short : d.short
+          // perangkat di luar layar: labelnya ditaruh di tepi dengan panah ke arahnya
+          const off = mode === 'full' ? (x > cxView + visW / 2 ? 1 : x < cxView - visW / 2 ? -1 : 0) : 0
+          const label = off === 1 ? `${d.short} →` : off === -1 ? `← ${d.short}` : d.short
           return (
             <g key={d.id} className={`plan-dev ${isFocus ? 'is-focus' : ''}`} onClick={() => pick(d.id)}>
               <rect
