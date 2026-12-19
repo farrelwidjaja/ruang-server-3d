@@ -139,6 +139,19 @@ export function CameraRig() {
     controls.current?.target.set(...OVERVIEW.target)
     controls.current?.update()
     useStore.getState().focusOn(null, { instant: true })
+    // ukuran kanvas dan tata letak tombol baru pasti tetap sesudah pemuatan selesai, jadi
+    // seluruh ruangan dibingkai ulang sekali, asalkan pengguna belum menggeser atau memilih apa pun
+    let moved = false
+    const c = controls.current
+    const mark = () => { moved = true }
+    c?.addEventListener('start', mark)
+    const t = window.setTimeout(() => {
+      const st = useStore.getState()
+      if (!moved && !st.selected && !st.tour.active && !st.activeMission && !st.focus?.ids && st.camMode === 'orbit') {
+        st.focusOn(null, { instant: true })
+      }
+    }, 900)
+    return () => { clearTimeout(t); c?.removeEventListener('start', mark) }
   }, [camera])
 
   // terbang mulus ke perangkat
