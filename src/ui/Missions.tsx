@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../state/store.ts'
-import { MISSIONS, STEP_SCORE, type Mission } from '../data/missions.ts'
+import { MISSIONS, STEP_SCORE, scoreOf, type Mission } from '../data/missions.ts'
 import { Icon } from './icons.tsx'
+import { PowerChain } from './PowerChain.tsx'
 import { beep } from '../lib/sound.ts'
 
 export function startMission(m: Mission) {
@@ -44,10 +45,10 @@ export function MissionsPanel() {
           return (
             <li key={m.id} className={p?.done ? 'is-done' : ''}>
               <div className="ml-text">
-                <span className="ml-num">Misi {i + 1}</span>
+                <span className="ml-num">{`Misi ${i + 1}`}</span>
                 <strong>{m.title}</strong>
                 <span>{m.summary}</span>
-                {p?.done && <span className="status status-normal"><Icon name="check" size={16} /> Selesai · skor terbaik {p.best}</span>}
+                {p?.done && <span className="status status-normal"><Icon name="check" size={16} /> {` Selesai · skor terbaik ${p.best}`}</span>}
               </div>
               <button type="button" className="btn btn-primary" onClick={() => startMission(m)}>{p?.done ? 'Ulangi misi' : 'Mulai misi'}</button>
             </li>
@@ -77,9 +78,8 @@ function MissionRunner({ mission }: { mission: Mission }) {
   const [picked, setPicked] = useState<number[]>([])
   const [hints, setHints] = useState(0)
   const [solved, setSolved] = useState(false)
-  const [scores, setScores] = useState<number[]>([])
+  const [log, setLog] = useState<Array<{ wrong: number; hints: number }>>([])
   const [finished, setFinished] = useState(false)
-  const [intro] = useState(() => mission.intro(useStore.getState().b))
   // pertanyaan dan pilihan dibekukan saat langkah dimulai supaya angka tidak berubah di tengah jawaban
   const frozen = useRef<{ q: string; options: ReturnType<Mission['steps'][number]['options']> } | null>(null)
   const step = mission.steps[stepIdx]
@@ -95,9 +95,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
     beep(ok)
     if (ok) {
       setSolved(true)
-      const wrong = picked.length
-      const sc = Math.max(STEP_SCORE.min, STEP_SCORE.base - wrong * STEP_SCORE.wrong - hints * STEP_SCORE.hint)
-      setScores((s) => [...s, sc])
+      setLog((l) => [...l, { wrong: picked.length, hints }])
       const st = useStore.getState()
       if (step.after) st.patchScenario(step.after)
       if (step.layer) st.setLayer(step.layer)
@@ -115,12 +113,14 @@ function MissionRunner({ mission }: { mission: Mission }) {
       setHints(0)
       setSolved(false)
     } else {
-      const total = Math.round(scores.reduce((a, c) => a + c, 0) / scores.length)
-      recordMission(mission.id, total)
+      recordMission(mission.id, scoreOf(log).total)
       setFinished(true)
     }
   }
-  const total = scores.length ? Math.round(scores.reduce((a, c) => a + c, 0) / scores.length) : 0
+  const { total, wrong: wrongAll, hints: hintsAll } = scoreOf(log)
+  const raw = STEP_SCORE.base - wrongAll * STEP_SCORE.wrong - hintsAll * STEP_SCORE.hint
+  // skor sementara ikut menghitung jawaban dan petunjuk di langkah yang sedang berjalan
+  const live = solved ? scoreOf(log) : scoreOf([...log, { wrong: picked.length, hints }])
   const lastWrong = picked.length && !solved ? options[picked[picked.length - 1]] : null
 
   if (finished) {
@@ -132,7 +132,11 @@ function MissionRunner({ mission }: { mission: Mission }) {
         </header>
         <p className="score-big">Skor: <strong>{total}</strong> dari 100</p>
         <p className="status status-normal"><Icon name="check" size={16} /> Selesai, tersimpan di browser ini</p>
-        <p className="hint">Skor berkurang {STEP_SCORE.wrong} untuk setiap jawaban yang kurang tepat dan {STEP_SCORE.hint} untuk setiap petunjuk.</p>
+        <h3>Cara menghitung skor</h3>
+        <p className="score-formula">{STEP_SCORE.base} − ({wrongAll} jawaban kurang tepat × {STEP_SCORE.wrong}) − ({hintsAll} petunjuk × {STEP_SCORE.hint}) = <strong>{raw >= STEP_SCORE.min ? total : `${raw}, dinaikkan ke skor terendah ${STEP_SCORE.min}`}</strong></p>
+        <ul className="score-steps">
+          {log.map((l, i) => <li key={i}>{`Langkah ${i + 1}: ${l.wrong} jawaban kurang tepat, ${l.hints} petunjuk`}</li>)}
+        </ul>
         <div className="btn-row">
           <button type="button" className="btn btn-primary" onClick={() => { endMission(); startMission(mission) }}>Ulangi misi</button>
           <button type="button" className="btn" onClick={() => endMission()}>Kembali ke daftar misi</button>
@@ -146,11 +150,13 @@ function MissionRunner({ mission }: { mission: Mission }) {
       <header className="panel-head">
         <span className="dev-icon"><Icon name="flag" size={26} /></span>
         <div>
-          <p className="ml-num">Misi {MISSIONS.indexOf(mission) + 1} · Langkah {stepIdx + 1} dari {mission.steps.length}</p>
+          <p className="ml-num">{`Misi ${MISSIONS.indexOf(mission) + 1} · Langkah ${stepIdx + 1} dari ${mission.steps.length} · Skor sementara ${live.total}`}</p>
           <h2 id="panel-title">{mission.title}</h2>
         </div>
       </header>
-      {stepIdx === 0 && <p className="situation"><Icon name="warn" size={18} /> {intro}</p>}
+      <p className="hint">{`Skor mulai dari ${STEP_SCORE.base}, berkurang ${STEP_SCORE.wrong} untuk tiap jawaban kurang tepat dan ${STEP_SCORE.hint} untuk tiap petunjuk (paling rendah ${STEP_SCORE.min}).`}</p>
+      {stepIdx === 0 && <p className="situation"><Icon name="warn" size={18} /> {mission.intro(b)}</p>}
+      {mission.layer === 'power' && <PowerChain compact />}
       <h3 ref={heading} tabIndex={-1} className="question">
         <span className={`qkind qkind-${step.kind}`}>{step.kind === 'prediksi' ? 'Prediksi' : 'Tindakan'}</span>
         {step.kind === 'prediksi' ? 'Menurutmu apa yang terjadi? ' : 'Apa langkah yang benar? '}
@@ -175,7 +181,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
       </div>
       {!solved && (
         <div className="hints">
-          {step.hints.slice(0, hints).map((h, i) => <p key={i} className="hint-line"><Icon name="hint" size={16} /> Petunjuk {i + 1}: {h}</p>)}
+          {step.hints.slice(0, hints).map((h, i) => <p key={i} className="hint-line"><Icon name="hint" size={16} />{` Petunjuk ${i + 1}: ${h}`}</p>)}
           {hints < step.hints.length && (
             <button type="button" className="btn btn-ghost" onClick={() => setHints(hints + 1)}>
               <Icon name="hint" size={18} /> Minta petunjuk ({hints + 1} dari {step.hints.length})

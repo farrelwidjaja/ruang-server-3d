@@ -2,9 +2,9 @@
 import { RACKS, UNIT_TYPES, RACK_U } from '../src/data/racks.ts'
 import { DEVICES, DEVICE_MAP } from '../src/data/devices.ts'
 import { building, BASE_SCENARIO, heatTarget, r1 } from '../src/sim/model.ts'
-import { searchDevices } from '../src/lib/search.ts'
-import { MISSIONS } from '../src/data/missions.ts'
-import { TOUR, CONCEPTS, GLOSSARY, QUIZ } from '../src/data/learn.ts'
+import { searchDevices, searchGlossary } from '../src/lib/search.ts'
+import { MISSIONS, scoreOf } from '../src/data/missions.ts'
+import { TOUR, CONCEPTS, GLOSSARY, GLOSSARY_ALIASES, QUIZ } from '../src/data/learn.ts'
 import { heatColor } from '../src/sim/heat.ts'
 
 let pass = 0
@@ -87,6 +87,18 @@ for (const m of MISSIONS) {
   }
 }
 ok(DEVICES.every((d) => d.what && d.analogy && d.ifBroken), 'semua perangkat punya penjelasan')
+
+// glosarium toleran salah ketik
+const gl = (q: string) => searchGlossary(q, GLOSSARY, GLOSSARY_ALIASES).map(([t]) => t)
+ok(gl('batre').includes('UPS') && gl('batre').includes('Lemari baterai'), 'glosarium: batre → UPS dan lemari baterai')
+ok(gl('jenrator')[0] === 'Generator', 'glosarium: jenrator → Generator')
+ok(gl('pendigin').includes('CRAC'), 'glosarium: pendigin → CRAC')
+ok(gl('xyzqw').length === 0, 'glosarium: kata acak tidak cocok')
+
+// skor misi: 100 − 30 per jawaban kurang tepat − 10 per petunjuk, paling rendah 10
+ok(scoreOf([{ wrong: 0, hints: 0 }, { wrong: 0, hints: 1 }, { wrong: 1, hints: 0 }]).total === 60, 'skor 1 salah + 1 petunjuk = 60')
+ok(scoreOf([{ wrong: 0, hints: 0 }]).total === 100, 'skor sempurna 100')
+ok(scoreOf([{ wrong: 3, hints: 3 }]).total === 10, 'skor terendah 10')
 
 // skala warna peta suhu sesuai legenda
 {

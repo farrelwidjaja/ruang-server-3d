@@ -4,6 +4,7 @@ import { searchDevices, suggest } from '../lib/search.ts'
 import { TOUR } from '../data/learn.ts'
 import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX, HEAT_TICKS } from '../sim/heat.ts'
 import { fmt1 } from '../sim/model.ts'
+import { PowerChain } from './PowerChain.tsx'
 import { Icon } from './icons.tsx'
 import { LAYERS } from './Panels.tsx'
 import { walkInput, walkState } from '../three/walk.ts'
@@ -34,7 +35,7 @@ export function TopBar() {
     <header className="topbar" data-reserve>
       <a className="brand" href="/" aria-label="Ruang Server 3D, halaman awal">
         <span className="brand-mark" aria-hidden="true"><Icon name="rack" size={20} /></span>
-        <span className="brand-text">Ruang Server <b>3D</b></span>
+        <span className="brand-text">Ruang Server<b>{' 3D'}</b></span>
       </a>
       <Search />
       <button type="button" className="btn btn-primary tour-btn" onClick={startTour}><Icon name="play" size={18} /> Mulai tur</button>
@@ -147,8 +148,8 @@ export function ViewControls() {
           else { s.select(null, { fly: false }); s.setCamMode('walk'); (document.querySelector('.scene-canvas canvas') as HTMLElement | null)?.focus() }
         }}
       >
-        <Icon name={camMode === 'walk' ? 'orbit' : 'walk'} size={20} />
-        <span className="vlabel">{camMode === 'walk' ? 'Lihat bebas' : 'Mode jalan'}</span>
+        <Icon name={camMode === 'walk' ? 'close' : 'walk'} size={20} />
+        <span className="vlabel">{camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}</span>
       </button>
     </div>
   )
@@ -179,9 +180,9 @@ export function LayerBar() {
 }
 
 const POWER_STAGE = {
-  normal: { title: 'Listrik normal', text: 'PLN → UPS → PDU → Rak. Generator siaga, baterai UPS penuh.' },
+  normal: { title: 'Listrik normal', text: 'Listrik dari PLN masuk ke UPS, lalu ke PDU di tiap rak. Generator siaga sebagai cadangan, baterai UPS penuh.' },
   'pln-padam': { title: 'Tahap 1: PLN padam, baterai UPS mengambil alih', text: 'Aliran dari PLN berhenti (tanda silang). Server tetap hidup dari baterai UPS (garis hijau). Generator sedang dinyalakan.' },
-  generator: { title: 'Tahap 2: generator mengambil alih', text: 'Generator → saklar otomatis (ATS) → UPS → PDU → Rak. Baterai UPS diisi ulang.' },
+  generator: { title: 'Tahap 2: generator mengambil alih', text: 'Generator → ATS (saklar otomatis) → UPS → PDU → Rak. Baterai UPS diisi ulang.' },
 } as const
 
 function LayerCard() {
@@ -204,11 +205,7 @@ function LayerCard() {
         <>
           <p className="lc-title"><Icon name="bolt" size={18} /> {POWER_STAGE[power].title}</p>
           <p>{POWER_STAGE[power].text}</p>
-          <ol className="stages" aria-label="Urutan sumber listrik">
-            <li className={power === 'normal' ? 'is-on' : 'is-off'}>PLN {power === 'normal' ? '(dipakai)' : '(padam ✕)'}</li>
-            <li className={power === 'pln-padam' ? 'is-on' : ''}>Baterai UPS {power === 'pln-padam' ? `(dipakai, ${b.batteryPct}%)` : ''}</li>
-            <li className={power === 'generator' ? 'is-on' : ''}>Generator {power === 'generator' ? '(dipakai)' : '(siaga)'}</li>
-          </ol>
+          <PowerChain compact />
           {!mission && (power === 'normal'
             ? <button type="button" className="btn btn-primary" onClick={simulate}>Simulasikan PLN padam</button>
             : <button type="button" className="btn" onClick={() => { if (timer.current) clearTimeout(timer.current); useStore.getState().patchScenario({ power: 'normal' }) }}>PLN kembali menyala</button>)}
@@ -237,7 +234,7 @@ function LayerCard() {
           <p className="lc-title"><Icon name="heat" size={18} /> Peta suhu</p>
           <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
           <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>
-          <p>Lorong dingin sekarang {fmt1(b.coldAisle)}°C, lorong panas {fmt1(b.hotAisle)}°C. Batas aman udara masuk server: 27°C.</p>
+          <p>{`Lorong dingin sekarang ${fmt1(b.coldAisle)}°C, lorong panas ${fmt1(b.hotAisle)}°C. Batas aman udara masuk server: 27°C.`}</p>
         </>
       )}
     </div>
@@ -269,7 +266,12 @@ export function TourCard() {
   }
   return (
     <section className="tour-card" data-reserve role="dialog" aria-modal="false" aria-labelledby="tour-title">
-      <p className="tour-step">Langkah {tour.step + 1} dari {TOUR.length}</p>
+      <p className="tour-step">{`Langkah ${tour.step + 1} dari ${TOUR.length}`}</p>
+      <div className="tour-progress" role="progressbar" aria-label="Kemajuan tur" aria-valuemin={1} aria-valuemax={TOUR.length} aria-valuenow={tour.step + 1}>
+        {TOUR.map((t, i) => (
+          <button key={i} type="button" className={`tour-dot ${i < tour.step ? 'is-done' : i === tour.step ? 'is-now' : ''}`} onClick={() => setTour({ step: i })} aria-label={`Ke langkah ${i + 1}: ${t.title}`} title={`Langkah ${i + 1}: ${t.title}`} />
+        ))}
+      </div>
       <h2 id="tour-title" ref={head} tabIndex={-1}>{step.title}</h2>
       <p>{step.body}</p>
       {step.analogy && <p className="analogy"><strong>Perumpamaannya:</strong> {step.analogy}</p>}
@@ -350,7 +352,53 @@ export function Joystick() {
       >
         <div ref={knob} className="knob" />
       </div>
-      <p className="walk-help">Jalan: geser bulatan ini, atau tombol W A S D / panah. Menoleh: seret layar.</p>
+      <div className="walk-pad" aria-label="Tombol jalan">
+        <HoldBtn label="Maju" icon="arrowR" rot={-90} set={(on) => { walkInput.padF = on ? 1 : 0 }} />
+        <div className="walk-pad-row">
+          <HoldBtn label="Belok kiri" icon="arrowL" set={(on) => { walkInput.padT = on ? -1 : 0 }} />
+          <HoldBtn label="Mundur" icon="arrowR" rot={90} set={(on) => { walkInput.padF = on ? -1 : 0 }} />
+          <HoldBtn label="Belok kanan" icon="arrowR" set={(on) => { walkInput.padT = on ? 1 : 0 }} />
+        </div>
+      </div>
+      <p className="walk-help-short"><strong>Tahan Maju</strong> untuk berjalan. Seret layar untuk menoleh.</p>
+      <p className="walk-help"><strong>Tahan W</strong> (atau panah atas) untuk maju, S untuk mundur, A dan D untuk bergeser, panah kiri dan kanan untuk berbelok. Di layar sentuh: tahan tombol Maju atau geser bulatan. Menoleh: seret layar.</p>
+    </div>
+  )
+}
+
+/** Tombol yang bekerja selama ditahan (mouse, jari, atau Spasi/Enter). */
+function HoldBtn({ label, icon, rot = 0, set }: { label: string; icon: string; rot?: number; set: (on: boolean) => void }) {
+  const on = () => set(true)
+  const off = () => set(false)
+  return (
+    <button
+      type="button"
+      className="walk-btn"
+      aria-label={label}
+      title={label}
+      onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); on() }}
+      onPointerUp={off}
+      onPointerCancel={off}
+      onPointerLeave={off}
+      onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); on() } }}
+      onKeyUp={off}
+      onBlur={off}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <span style={{ display: 'inline-flex', transform: `rotate(${rot}deg)` }}><Icon name={icon} size={22} /></span>
+      <span className="walk-btn-label">{label}</span>
+    </button>
+  )
+}
+
+/** Tanda bahwa mode jalan sedang aktif, dengan tombol keluar. */
+export function WalkBadge() {
+  const camMode = useStore((s) => s.camMode)
+  if (camMode !== 'walk') return null
+  return (
+    <div className="walk-badge" role="status">
+      <Icon name="walk" size={18} /> Mode jalan aktif
+      <button type="button" className="btn btn-sm" onClick={() => { const s = useStore.getState(); s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }}>Keluar</button>
     </div>
   )
 }

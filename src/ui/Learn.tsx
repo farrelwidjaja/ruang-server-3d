@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import { useStore } from '../state/store.ts'
-import { CONCEPTS, GLOSSARY, QUIZ } from '../data/learn.ts'
+import { CONCEPTS, GLOSSARY, GLOSSARY_ALIASES, QUIZ } from '../data/learn.ts'
 import { DEVICE_MAP } from '../data/devices.ts'
-import { normalize, editDistance } from '../lib/search.ts'
+import { searchGlossary, suggestGlossary } from '../lib/search.ts'
 import { Icon } from './icons.tsx'
 import { beep } from '../lib/sound.ts'
 
@@ -64,13 +64,7 @@ function Concepts() {
 function Glossary() {
   const [q, setQ] = useState('')
   const items = useMemo(() => {
-    const n = normalize(q)
-    if (!n) return GLOSSARY
-    return GLOSSARY.filter(([term, def]) => {
-      const t = normalize(term)
-      if (t.includes(n) || normalize(def).includes(n)) return true
-      return t.split(' ').some((w) => w.length > 3 && editDistance(w, n) <= (n.length > 5 ? 2 : 1))
-    })
+    return searchGlossary(q, GLOSSARY, GLOSSARY_ALIASES)
   }, [q])
   return (
     <div className="glossary">
@@ -79,7 +73,14 @@ function Glossary() {
         <input type="search" name="cari-istilah" autoComplete="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Misalnya: UPS, PUE, N+1…" />
       </label>
       <p className="hint" aria-live="polite">{items.length} istilah{q ? ` cocok dengan “${q}”` : ''}</p>
-      {items.length === 0 && <p>Tidak ada istilah yang cocok. Coba kata lain, misalnya “pendingin” atau “listrik”.</p>}
+      {items.length === 0 && (
+        <div className="notfound">
+          <p>Belum ketemu istilah “{q}”. Mungkin maksudmu salah satu ini:</p>
+          <div className="chips">
+            {suggestGlossary(q, GLOSSARY.map(([t]) => t)).map((t) => <button key={t} type="button" className="chip" onClick={() => setQ(t)}>{t}</button>)}
+          </div>
+        </div>
+      )}
       <dl className="terms">
         {items.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}
       </dl>
@@ -114,7 +115,7 @@ function Quiz() {
   }
   return (
     <div className="quiz">
-      <p className="ml-num">Soal {i + 1} dari {QUIZ.length} · Skor {score}</p>
+      <p className="ml-num">{`Soal ${i + 1} dari ${QUIZ.length} · Skor ${score}`}</p>
       <h3 ref={head} tabIndex={-1}>{item.q}</h3>
       <div className="options" role="group" aria-label="Pilihan jawaban">
         {item.options.map((o, k) => {

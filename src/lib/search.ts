@@ -27,7 +27,7 @@ function allowed(len: number) {
 }
 
 /** Skor satu kata kueri terhadap satu kata kunci: 0 = sama persis, makin besar makin jauh, null = tidak cocok. */
-function wordScore(q: string, w: string): number | null {
+export function wordScore(q: string, w: string): number | null {
   if (q === w) return 0
   if (w.startsWith(q) && q.length >= 2) return 0.5
   const tol = allowed(Math.max(q.length, 2))
@@ -98,4 +98,43 @@ export function suggest(query: string): string[] {
     .map((x) => x.w)
   // kalau tidak ada yang mirip, tawarkan kata yang paling sering dicari
   return near.length ? near : SUGGESTIONS.slice(0, 4)
+}
+
+/** Cari istilah glosarium: cocok persis, sebagian, kata lain, atau salah ketik. */
+export function searchGlossary<T extends [string, string]>(query: string, items: T[], aliases: Record<string, string[]>): T[] {
+  const q = normalize(query)
+  if (!q) return items
+  const qWords = q.split(' ')
+  const scored: Array<{ it: T; s: number }> = []
+  for (const it of items) {
+    const [term, def] = it
+    const t = normalize(term)
+    const d = normalize(def)
+    if (t.includes(q)) { scored.push({ it, s: 0 }); continue }
+    const words = [...t.split(' '), ...(aliases[term] ?? []).flatMap((a) => normalize(a).split(' '))]
+    let total = 0
+    let ok = true
+    for (const qw of qWords) {
+      let best: number | null = null
+      for (const w of words) {
+        const s = wordScore(qw, w)
+        if (s !== null && (best === null || s < best)) best = s
+      }
+      if (best === null) { ok = false; break }
+      total += best
+    }
+    if (ok) { scored.push({ it, s: 0.5 + total }); continue }
+    if (q.length >= 4 && d.includes(q)) scored.push({ it, s: 3 })
+  }
+  return scored.sort((a, b) => a.s - b.s).map((x) => x.it)
+}
+
+/** Saran istilah terdekat bila pencarian glosarium tidak menemukan apa-apa. */
+export function suggestGlossary(query: string, terms: string[]): string[] {
+  const q = normalize(query)
+  return terms
+    .map((t) => ({ t, s: Math.min(...normalize(t).split(' ').map((w) => editDistance(q, w) / Math.max(q.length, w.length))) }))
+    .sort((a, b) => a.s - b.s)
+    .slice(0, 3)
+    .map((x) => x.t)
 }

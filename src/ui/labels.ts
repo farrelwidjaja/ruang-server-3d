@@ -24,6 +24,7 @@ export function deviceStatus(id: string, b: Building, sc: Scenario): Status {
   if (id === 'ac-1' || id === 'ac-2') return sc.failedCrac === id ? 'gangguan' : 'normal'
   if (id === 'ac-3') return 'normal'
   if (id === 'ups') return sc.power === 'pln-padam' ? 'peringatan' : b.upsLoadPct > 100 ? 'gangguan' : b.upsLoadPct >= 85 ? 'peringatan' : 'normal'
+  if (id === 'baterai') return sc.power === 'pln-padam' ? 'peringatan' : b.batteryPct < 100 ? 'peringatan' : 'normal'
   if (id === 'ats') return sc.power === 'normal' ? 'normal' : 'peringatan'
   if (id === 'generator') return sc.power === 'generator' ? 'peringatan' : 'normal'
   if (id === 'switch-1') return sc.netCut ? 'gangguan' : 'normal'
@@ -48,7 +49,8 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
     }
     if (d.kind === 'person') detail = 'Tinggi manusia ±170 cm'
     if (d.id === 'ac-3') detail = sc.standbyOn ? 'Menyala (cadangan)' : 'Siaga, belum menyala'
-    if (d.id === 'ups' && (layer === 'power' || focus === 'ups')) detail = `Baterai ${b.batteryPct}% · beban ${b.upsLoadPct}%`
+    if (d.id === 'ups' && (layer === 'power' || focus === 'ups')) detail = `Beban ${b.upsLoadPct}% · baterai ${b.batteryPct}%`
+    if (d.id === 'baterai' && (layer === 'power' || focus === 'baterai' || sc.power !== 'normal')) detail = `Baterai ${b.batteryPct}%`
     if (d.id === 'generator' && (layer === 'power' || focus === 'generator')) detail = sc.power === 'generator' ? 'Menyala, menanggung beban' : 'Siaga'
     out.push({
       id: d.id,

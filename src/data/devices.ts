@@ -2,7 +2,7 @@
 import { RACKS, rackPosition, RACK_H, RACK_D } from './racks.ts'
 
 export type DeviceKind =
-  | 'rack' | 'crac' | 'ups' | 'ats' | 'generator' | 'noc' | 'door' | 'fire' | 'smoke' | 'cctv'
+  | 'rack' | 'crac' | 'ups' | 'battery' | 'ats' | 'generator' | 'noc' | 'door' | 'fire' | 'smoke' | 'cctv'
   | 'tray' | 'aisle-cold' | 'aisle-hot' | 'pdu' | 'core' | 'person'
 
 export type V3 = [number, number, number]
@@ -78,13 +78,22 @@ export const DEVICES: Device[] = [
     ifBroken: 'Ruangan tetap dingin selama AC 1 dan 2 sehat, tapi tidak ada lagi cadangan bila salah satunya rusak.',
   },
   {
-    id: 'ups', name: 'UPS dan Baterai', short: 'UPS', kind: 'ups',
-    anchor: [5.0, 2.1, -4.9], plan: [5.3, -4.9, 2.9, 0.8], priority: 3,
-    view: { pos: [3.6, 2.4, -1.9], target: [5.2, 1.0, -4.9] },
-    keywords: ['ups', 'baterai', 'battery', 'uninterruptible power supply', 'aki', 'cadangan listrik'],
-    what: 'UPS (Uninterruptible Power Supply) adalah baterai raksasa yang menjaga server tetap hidup saat listrik padam, tanpa jeda sedetik pun.',
+    id: 'ups', name: 'UPS', short: 'UPS', kind: 'ups',
+    anchor: [4.3, 2.1, -4.9], plan: [4.3, -4.9, 1.1, 0.8], priority: 3,
+    view: { pos: [3.2, 2.4, -2.2], target: [4.3, 1.0, -4.9] },
+    keywords: ['ups', 'uninterruptible power supply', 'cadangan listrik', 'baterai', 'batre'],
+    what: 'UPS (Uninterruptible Power Supply) adalah lemari pengatur listrik yang selalu tersambung di antara listrik dan server. Bersama lemari baterainya di sebelah kanan, UPS menjaga server tetap hidup saat listrik padam, tanpa jeda sedetik pun.',
     analogy: 'Seperti power bank raksasa yang selalu tersambung: begitu listrik rumah mati, power bank langsung mengambil alih.',
     ifBroken: 'Saat PLN padam, server langsung mati sebelum generator sempat menyala.',
+  },
+  {
+    id: 'baterai', name: 'Lemari Baterai UPS', short: 'Baterai', kind: 'battery',
+    anchor: [5.85, 2.1, -4.9], plan: [5.85, -4.9, 1.75, 0.8], priority: 2,
+    view: { pos: [5.0, 2.3, -2.3], target: [5.85, 1.0, -4.9] },
+    keywords: ['baterai', 'batre', 'batere', 'aki', 'battery', 'lemari baterai', 'baterai ups'],
+    what: 'Dua lemari berisi deretan baterai milik UPS. Baterai ini bagian dari UPS: saat PLN padam, listrik untuk server diambil dari sini sampai generator menyala.',
+    analogy: 'Seperti isi power bank: UPS adalah pengaturnya, lemari ini adalah tempat energinya disimpan.',
+    ifBroken: 'UPS tidak punya cadangan energi, jadi server langsung mati begitu PLN padam.',
   },
   {
     id: 'ats', name: 'Panel Listrik dan ATS', short: 'Panel Listrik', kind: 'ats',
@@ -227,7 +236,7 @@ export const DEVICES: Device[] = [
   },
   {
     id: 'orang', name: 'Pembanding Ukuran', short: 'Manusia', kind: 'person',
-    anchor: [0.85, 1.8, 0.0], plan: [0.85, 0, 0.4, 0.4], priority: 1,
+    anchor: [0.85, 1.8, 0.0], plan: [0.85, 0, 0.4, 0.4], priority: 2,
     view: { pos: [2.6, 1.6, 1.4], target: [0.2, 1.0, -0.4] },
     keywords: ['manusia', 'orang', 'ukuran', 'tinggi', 'petugas'],
     what: 'Sosok setinggi ±170 cm untuk membandingkan ukuran. Rak 42U tingginya sekitar 2 meter, lebih tinggi dari kebanyakan orang.',
@@ -241,7 +250,7 @@ export const DEVICE_MAP: Record<string, Device> = Object.fromEntries(DEVICES.map
 export const OVERVIEW = { pos: [8.5, 11.5, 12.5] as V3, target: [0, 0.6, 0.3] as V3 }
 
 export const KIND_ICON: Record<DeviceKind, string> = {
-  rack: 'rack', crac: 'snow', ups: 'battery', ats: 'bolt', generator: 'engine', noc: 'screen', door: 'key',
+  rack: 'rack', crac: 'snow', ups: 'ups', battery: 'battery', ats: 'bolt', generator: 'engine', noc: 'screen', door: 'key',
   fire: 'fire', smoke: 'smoke', cctv: 'camera', tray: 'cable', 'aisle-cold': 'snow', 'aisle-hot': 'heat',
   pdu: 'plug', core: 'network', person: 'person',
 }

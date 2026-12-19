@@ -1,6 +1,6 @@
 // Tekstur yang digambar langsung di kanvas: tanpa file gambar dan tanpa unduhan dari luar.
 import * as THREE from 'three'
-import { RACK_U, UNIT_TYPES, type RackDef, type RackUnit } from '../data/racks.ts'
+import { RACK_U, UNIT_TYPES, UNIT_KIND_STYLE, type RackDef, type RackUnit } from '../data/racks.ts'
 
 const FONT = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif'
 
@@ -257,6 +257,9 @@ function drawFrontUnit(g: CanvasRenderingContext2D, unit: RackUnit, idx: number,
       g.fillRect(px + 1.5, top + 7, 3.4, 4)
     }
   }
+  // pita warna jenis unit di sisi kiri (sama dengan warna di daftar unit panel)
+  g.fillStyle = UNIT_KIND_STYLE[type.kind].color
+  g.fillRect(x0 + 1, top + 1.5, 7, h - 3)
 }
 
 /** Wajah belakang rak: kipas, catu daya, dan kabel. */

@@ -2,6 +2,7 @@ import { useStore } from '../state/store.ts'
 import { fmt1, fmt2, r1 } from '../sim/model.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
+import { PowerChain } from './PowerChain.tsx'
 
 const START_DAYS = 214
 
@@ -34,12 +35,17 @@ export function Dashboard() {
       </div>
 
       <section>
+        <h3>Rantai listrik</h3>
+        <PowerChain />
+      </section>
+
+      <section>
         <h3>Ke mana listriknya pergi?</h3>
         <dl className="metrics">
-          <div><dt>Server di 8 rak</dt><dd>{fmt1(b.itKw)} kW</dd></div>
-          <div><dt>Pendingin (AC)</dt><dd>{fmt1(b.coolingKw)} kW</dd></div>
-          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt><dd>{fmt1(b.supportKw)} kW</dd></div>
-          <div className="total"><dt>Total gedung</dt><dd>{fmt1(b.totalKw)} kW</dd></div>
+          <div><dt>Server di 8 rak</dt><dd>{`${fmt1(b.itKw)} kW`}</dd></div>
+          <div><dt>Pendingin (AC)</dt><dd>{`${fmt1(b.coolingKw)} kW`}</dd></div>
+          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt><dd>{`${fmt1(b.supportKw)} kW`}</dd></div>
+          <div className="total"><dt>Total gedung</dt><dd>{`${fmt1(b.totalKw)} kW`}</dd></div>
         </dl>
         <p className="formula">PUE = total gedung ÷ listrik server = {fmt1(b.totalKw)} ÷ {fmt1(b.itKw)} = <strong>{pue}</strong></p>
         <p className="hint">PUE membandingkan total listrik gedung dengan listrik untuk server. Semakin dekat ke 1, semakin hemat. Contoh: PUE 1,5 berarti dari 150 kW listrik, 100 kW untuk server dan 50 kW untuk pendingin dan pendukung.</p>
@@ -71,7 +77,7 @@ export function Dashboard() {
 
       <section>
         <h3>Uptime (lama menyala tanpa putus)</h3>
-        <p className="uptime">Layanan sudah menyala tanpa putus selama <strong>{START_DAYS} hari {hours} jam {mins} menit</strong>.</p>
+        <p className="uptime">Layanan sudah menyala tanpa putus selama <strong>{`${START_DAYS} hari ${hours} jam ${mins} menit`}</strong>.</p>
         <p className="hint">{sc.power !== 'normal' ? 'Walau PLN padam, uptime tidak terputus karena UPS dan generator mengambil alih.' : 'Uptime terputus hanya kalau layanan benar-benar mati, bukan saat PLN padam, karena ada UPS dan generator.'}</p>
       </section>
     </div>
@@ -89,35 +95,36 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub: string 
 }
 
 export function LineChart({ title, unit, data, color }: { title: string; unit: string; data: number[]; color: string }) {
-  const W = 320
-  const H = 140
-  const L = 44
-  const B = 26
-  if (data.length < 2) return <p className="hint">Grafik {title.toLowerCase()} sedang mengumpulkan data…</p>
+  const W = 340
+  const H = 176
+  const L = 54 // ruang kiri untuk angka sumbu
+  const T = 30 // ruang atas untuk satuan, supaya tidak bertabrakan dengan angka
+  const B = 30
+  if (data.length < 2) return <p className="hint">{`Grafik ${title.toLowerCase()} sedang mengumpulkan data…`}</p>
   let min = Math.min(...data)
   let max = Math.max(...data)
   if (max - min < 1) { const mid = (max + min) / 2; min = mid - 0.5; max = mid + 0.5 }
   min = r1(min - 0.2)
   max = r1(max + 0.2)
-  const x = (i: number) => L + (i / (data.length - 1)) * (W - L - 8)
-  const y = (v: number) => 8 + (1 - (v - min) / (max - min)) * (H - B - 8)
+  const x = (i: number) => L + (i / (data.length - 1)) * (W - L - 12)
+  const y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - B - T)
   const pts = data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   const last = data[data.length - 1]
   return (
     <figure className="chart">
-      <figcaption>{title}: sekarang <strong>{fmt1(last)} {unit}</strong></figcaption>
+      <figcaption>{`${title}: sekarang `}<strong>{`${fmt1(last)} ${unit}`}</strong></figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 3 menit terakhir, dari ${fmt1(data[0])} sampai ${fmt1(last)} ${unit}`}>
-        <line x1={L} y1={8} x2={L} y2={H - B} className="axis" />
-        <line x1={L} y1={H - B} x2={W - 8} y2={H - B} className="axis" />
+        <text x={8} y={16} className="tick unit">{`Satuan: ${unit}`}</text>
+        <line x1={L} y1={T} x2={L} y2={H - B} className="axis" />
+        <line x1={L} y1={H - B} x2={W - 12} y2={H - B} className="axis" />
         {[max, (max + min) / 2, min].map((v) => (
           <g key={v}>
-            <line x1={L} x2={W - 8} y1={y(v)} y2={y(v)} className="grid" />
-            <text x={L - 6} y={y(v)} textAnchor="end" dominantBaseline="central" className="tick">{fmt1(v)}</text>
+            <line x1={L} x2={W - 12} y1={y(v)} y2={y(v)} className="grid" />
+            <text x={L - 8} y={y(v)} textAnchor="end" dominantBaseline="central" className="tick">{fmt1(v)}</text>
           </g>
         ))}
-        <text x={L} y={H - 8} className="tick">3 mnt lalu</text>
-        <text x={W - 8} y={H - 8} textAnchor="end" className="tick">sekarang</text>
-        <text x={4} y={12} className="tick">{unit}</text>
+        <text x={L} y={H - 9} className="tick">3 menit lalu</text>
+        <text x={W - 12} y={H - 9} textAnchor="end" className="tick">sekarang</text>
         <polyline points={pts} fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" />
         <circle cx={x(data.length - 1)} cy={y(last)} r={4} fill={color} />
       </svg>

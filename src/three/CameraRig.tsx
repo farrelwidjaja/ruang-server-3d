@@ -259,10 +259,10 @@ export function CameraRig() {
       }
       return
     }
-    const fwd = walkInput.forward + -walkInput.joyY
-    const side = walkInput.strafe + walkInput.joyX
-    walkState.yaw -= walkInput.turn * dt * 1.8
-    const speed = 2.0
+    const fwd = THREE.MathUtils.clamp(walkInput.forward + walkInput.padF + -walkInput.joyY, -1, 1)
+    const side = THREE.MathUtils.clamp(walkInput.strafe + walkInput.joyX, -1, 1)
+    walkState.yaw -= THREE.MathUtils.clamp(walkInput.turn + walkInput.padT, -1, 1) * dt * 1.9
+    const speed = 2.6
     const sin = Math.sin(walkState.yaw)
     const cos = Math.cos(walkState.yaw)
     // arah depan = -z yang diputar sebesar yaw

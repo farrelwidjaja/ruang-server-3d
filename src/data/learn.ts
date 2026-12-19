@@ -176,6 +176,7 @@ export const GLOSSARY: Array<[string, string]> = [
   ['Port', 'Lubang tempat mencolokkan kabel data di switch atau server.'],
   ['Storage', 'Perangkat penyimpan data berisi deretan hard disk, lebih tebal dari server biasa.'],
   ['UPS', 'Uninterruptible Power Supply: baterai raksasa yang menjaga server tetap hidup saat listrik padam, tanpa jeda.'],
+  ['Lemari baterai', 'Lemari berisi deretan baterai milik UPS. Baterai inilah yang memberi listrik ke server selama PLN padam, sampai generator menyala.'],
   ['PDU', 'Power Distribution Unit: batang stopkontak panjang di rak yang membagi listrik ke semua perangkat.'],
   ['CRAC', 'Computer Room Air Conditioner: AC khusus ruang server yang jauh lebih kuat dari AC kamar.'],
   ['Generator', 'Mesin diesel cadangan yang menghasilkan listrik saat PLN padam dalam waktu lama.'],
@@ -198,6 +199,23 @@ export const GLOSSARY: Array<[string, string]> = [
   ['Tier', 'Tingkat ketahanan data center terhadap gangguan, dari Tier I (paling dasar) sampai Tier IV (paling tahan).'],
   ['Kapasitas', 'Batas kemampuan, misalnya jumlah U kosong, daya maksimal rak, atau kemampuan AC membuang panas.'],
 ]
+
+/** Kata lain dan salah ketik umum untuk tiap istilah glosarium (pencarian). */
+export const GLOSSARY_ALIASES: Record<string, string[]> = {
+  'UPS': ['baterai', 'batre', 'batere', 'aki', 'power bank'],
+  'Lemari baterai': ['batre', 'batere', 'aki', 'ups'],
+  'Generator': ['genset', 'diesel', 'solar', 'jenset'],
+  'CRAC': ['ac', 'pendingin', 'pendinginan', 'air conditioner'],
+  'Lorong dingin': ['pendingin', 'udara dingin'],
+  'PDU': ['stopkontak', 'colokan', 'terminal listrik'],
+  'ATS': ['saklar', 'sakelar', 'panel listrik'],
+  'PLN': ['listrik', 'listrik negara'],
+  'Rak (rack)': ['lemari', 'kabinet'],
+  'Detektor asap': ['sensor asap', 'asap'],
+  'Pemadam gas': ['api', 'kebakaran', 'pemadam'],
+  'Jalur kabel (cable tray)': ['kabel', 'talang'],
+  'Heatmap (peta suhu)': ['suhu', 'panas'],
+}
 
 export interface QuizQ { q: string; options: string[]; answer: number; why: string }
 

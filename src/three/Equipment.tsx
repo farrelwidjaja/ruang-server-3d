@@ -68,6 +68,7 @@ export function Crac({ id, z, label }: { id: string; z: number; label: string })
 }
 
 // ---------------- UPS dan lemari baterai ----------------
+// UPS: lemari biru-abu dengan layar dan pita oranye. Baterai: dua lemari hijau tua berkaca dengan deretan blok baterai.
 export function Ups() {
   const screen = useMemo(() => upsScreenTexture(), [])
   const grille = useMemo(() => grilleTexture('ups'), [])
@@ -76,50 +77,65 @@ export function Ups() {
   const onBattery = useStore((s) => s.scenario.power === 'pln-padam')
   useEffect(() => { screen.draw(pct, onBattery) }, [pct, onBattery, screen])
   return (
-    <Selectable id="ups" position={[0, 0, -4.9]}>
-      <HitBox id="ups" size={[3.05, 2.15, 0.9]} position={[5.25, 1.05, 0]} />
-      {/* kabinet UPS */}
-      <Box size={[1.1, 2.0, 0.8]} position={[4.3, 1.0, 0]} color="#2c3138" />
-      <mesh position={[4.3, 0.85, 0.401]}>
+    <Selectable id="ups" position={[4.3, 0, -4.9]}>
+      <HitBox id="ups" size={[1.15, 2.15, 0.9]} position={[0, 1.05, 0]} />
+      <Box size={[1.1, 2.0, 0.8]} position={[0, 1.0, 0]} color="#44546a" />
+      <Box size={[1.12, 0.12, 0.82]} position={[0, 2.0, 0]} color="#ff7a1a" />
+      <mesh position={[0, 0.85, 0.401]}>
         <planeGeometry args={[0.9, 1.4]} />
         <meshStandardMaterial map={grille} />
       </mesh>
-      <mesh position={[4.3, 1.68, 0.405]}>
+      <mesh position={[0, 1.68, 0.405]}>
         <planeGeometry args={[0.46, 0.29]} />
         <meshBasicMaterial map={screen.texture} toneMapped={false} />
       </mesh>
-      <mesh position={[4.3, 1.92, 0.405]}>
-        <planeGeometry args={[0.36, 0.13]} />
+      <mesh position={[0, 1.92, 0.415]}>
+        <planeGeometry args={[0.5, 0.17]} />
         <meshBasicMaterial map={sign} toneMapped={false} />
       </mesh>
-      {/* dua lemari baterai dengan deretan blok baterai di balik kaca */}
+    </Selectable>
+  )
+}
+
+export function Batteries() {
+  const sign = useMemo(() => signTexture(['BATERAI UPS'], { bg: '#15803d', fg: '#ffffff', w: 512, h: 96 }), [])
+  return (
+    <Selectable id="baterai" position={[0, 0, -4.9]}>
+      <HitBox id="baterai" size={[1.8, 2.15, 0.9]} position={[5.825, 1.05, 0]} />
       {[5.4, 6.25].map((bx) => (
         <group key={bx} position={[bx, 0, 0]}>
-          <Box size={[0.8, 2.0, 0.8]} position={[0, 1.0, 0]} color="#30363e" />
+          <Box size={[0.8, 2.0, 0.8]} position={[0, 1.0, 0]} color="#1f3d33" />
+          <Box size={[0.82, 0.12, 0.82]} position={[0, 2.0, 0]} color="#22c55e" />
           {[0, 1, 2, 3, 4, 5].map((r) => (
-            <group key={r} position={[0, 0.25 + r * 0.29, 0.39]}>
+            <group key={r} position={[0, 0.25 + r * 0.26, 0.39]}>
               {[-0.22, 0, 0.22].map((cx) => (
                 <group key={cx}>
-                  <Box size={[0.18, 0.2, 0.04]} position={[cx, 0, 0]} color="#111317" cast={false} />
-                  <Box size={[0.04, 0.03, 0.045]} position={[cx - 0.05, 0.11, 0]} color="#d33" cast={false} />
-                  <Box size={[0.04, 0.03, 0.045]} position={[cx + 0.05, 0.11, 0]} color="#222" cast={false} />
+                  <Box size={[0.18, 0.19, 0.04]} position={[cx, 0, 0]} color="#0f1512" cast={false} />
+                  <Box size={[0.04, 0.03, 0.045]} position={[cx - 0.05, 0.105, 0]} color="#dc2626" cast={false} />
+                  <Box size={[0.04, 0.03, 0.045]} position={[cx + 0.05, 0.105, 0]} color="#e5e7eb" cast={false} />
                 </group>
               ))}
             </group>
           ))}
         </group>
       ))}
+      <mesh position={[5.825, 1.84, 0.42]}>
+        <planeGeometry args={[1.5, 0.24]} />
+        <meshBasicMaterial map={sign} toneMapped={false} />
+      </mesh>
     </Selectable>
   )
 }
 
 // ---------------- Panel listrik / ATS ----------------
 export function Ats() {
-  const sign = useMemo(() => signTexture(['PANEL LISTRIK', 'PLN dan ATS'], { bg: '#facc15', fg: '#111111', w: 384, h: 160 }), [])
+  const sign = useMemo(() => signTexture(['PANEL LISTRIK', 'ATS: saklar otomatis'], { bg: '#facc15', fg: '#111111', w: 448, h: 160 }), [])
   return (
     <Selectable id="ats" position={[6.85, 0, -2.2]}>
       <HitBox id="ats" size={[0.32, 2.7, 1.08]} position={[0, 1.4, 0.05]} />
-      <Box size={[0.25, 1.6, 1.0]} position={[0, 1.3, 0]} color="#9aa3ad" metalness={0.4} />
+      <Box size={[0.25, 1.6, 1.0]} position={[0, 1.3, 0]} color="#d7dbe0" metalness={0.3} />
+      {/* pita bahaya kuning-hitam: tanda panel bertegangan */}
+      {[-0.4, -0.2, 0, 0.2, 0.4].map((z, i) => <Box key={z} size={[0.02, 0.1, 0.2]} position={[-0.13, 0.58, z]} color={i % 2 ? '#111111' : '#facc15'} cast={false} />)}
       <Box size={[0.02, 1.5, 0.01]} position={[-0.13, 1.3, 0]} color="#5b636e" />
       <Box size={[0.04, 0.18, 0.04]} position={[-0.14, 1.3, 0.35]} color="#20242a" />
       <mesh position={[-0.131, 1.85, 0]} rotation={[0, -Math.PI / 2, 0]}>
@@ -226,7 +242,7 @@ export function Noc() {
         ? ['Sumber: PLN', 'PLN → UPS → PDU → Rak', 'Generator: siaga']
         : sc.power === 'pln-padam'
           ? ['PLN: PADAM', 'Baterai UPS menanggung beban', `Baterai ${b.batteryPct}%`]
-          : ['PLN: PADAM', 'Generator menyala', 'Generator → UPS → PDU → Rak'],
+          : ['PLN: PADAM', 'Generator menyala', 'Generator → ATS → UPS → PDU → Rak'],
       netLines: sc.netCut
         ? ['Switch Utama 1: kabel ke baris B putus', 'B1 sampai B3: lewat cadangan', 'B4: TERPUTUS']
         : ['Switch Utama 1: aktif', 'Switch Utama 2: aktif', '8 rak tersambung'],
@@ -461,26 +477,45 @@ export function CableTrays() {
 }
 
 // ---------------- Pembanding ukuran manusia ----------------
+// Sosok petugas berseragam biru dengan helm putih: dua kaki, dua lengan, kepala, dan papan tinggi 170 cm.
 export function Person() {
+  const badge = useMemo(() => signTexture(['PEMBANDING', 'UKURAN 170 cm'], { bg: '#ffffff', fg: '#111111', w: 384, h: 160 }), [])
+  const limb = (pos: [number, number, number], len: number, r: number, color: string, rot: [number, number, number] = [0, 0, 0]) => (
+    <mesh position={pos} rotation={rot} castShadow>
+      <capsuleGeometry args={[r, len, 4, 10]} />
+      <meshStandardMaterial color={color} />
+    </mesh>
+  )
   return (
-    <Selectable id="orang" position={[0.85, 0, 0.0]}>
-      <HitBox id="orang" size={[0.45, 1.72, 0.4]} position={[0, 0.86, 0]} />
-      <mesh position={[0, 0.42, 0]} castShadow>
-        <capsuleGeometry args={[0.13, 0.55, 4, 12]} />
-        <meshStandardMaterial color="#2b3648" />
+    <Selectable id="orang" position={[0.85, 0, 0.0]} rotation={[0, Math.PI / 2, 0]}>
+      <HitBox id="orang" size={[0.6, 1.76, 0.4]} position={[0, 0.88, 0]} />
+      {/* kaki dan sepatu */}
+      {limb([-0.09, 0.44, 0], 0.62, 0.075, '#1f2937')}
+      {limb([0.09, 0.44, 0], 0.62, 0.075, '#1f2937')}
+      <Box size={[0.13, 0.06, 0.24]} position={[-0.09, 0.03, 0.04]} color="#111111" cast={false} />
+      <Box size={[0.13, 0.06, 0.24]} position={[0.09, 0.03, 0.04]} color="#111111" cast={false} />
+      {/* badan berseragam */}
+      <Box size={[0.38, 0.56, 0.22]} position={[0, 1.1, 0]} color="#1d4ed8" />
+      <mesh position={[0, 1.13, 0.112]}>
+        <planeGeometry args={[0.3, 0.125]} />
+        <meshBasicMaterial map={badge} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 1.12, 0]} castShadow>
-        <capsuleGeometry args={[0.19, 0.4, 4, 12]} />
-        <meshStandardMaterial color="#ff7a1a" />
-      </mesh>
-      <mesh position={[0, 1.58, 0]} castShadow>
-        <sphereGeometry args={[0.12, 16, 12]} />
+      {/* lengan */}
+      {limb([-0.25, 1.06, 0], 0.46, 0.06, '#1d4ed8', [0, 0, 0.08])}
+      {limb([0.25, 1.06, 0], 0.46, 0.06, '#1d4ed8', [0, 0, -0.08])}
+      {/* kepala dan helm */}
+      <mesh position={[0, 1.5, 0]} castShadow>
+        <sphereGeometry args={[0.11, 16, 12]} />
         <meshStandardMaterial color="#c68a5e" />
       </mesh>
+      <mesh position={[0, 1.57, 0]}>
+        <sphereGeometry args={[0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color="#f8fafc" />
+      </mesh>
       {/* penggaris tinggi 170 cm */}
-      <Box size={[0.02, 1.7, 0.02]} position={[0.32, 0.85, 0]} color="#111827" cast={false} />
-      <Box size={[0.12, 0.02, 0.02]} position={[0.32, 1.7, 0]} color="#111827" cast={false} />
-      <Box size={[0.12, 0.02, 0.02]} position={[0.32, 0.01, 0]} color="#111827" cast={false} />
+      <Box size={[0.02, 1.7, 0.02]} position={[0.42, 0.85, 0]} color="#111827" cast={false} />
+      <Box size={[0.12, 0.02, 0.02]} position={[0.42, 1.7, 0]} color="#111827" cast={false} />
+      <Box size={[0.12, 0.02, 0.02]} position={[0.42, 0.01, 0]} color="#111827" cast={false} />
     </Selectable>
   )
 }

@@ -1,7 +1,7 @@
 // Mode jalan: masukan tombol/joystick dan tabrakan sederhana dengan rak, perangkat, dan dinding.
 import { ROOM, RACKS, rackPosition, RACK_W, RACK_D } from '../data/racks.ts'
 
-export const walkInput = { forward: 0, strafe: 0, turn: 0, joyX: 0, joyY: 0 }
+export const walkInput = { forward: 0, strafe: 0, turn: 0, joyX: 0, joyY: 0, padF: 0, padT: 0 }
 export const walkState = { x: 2.0, z: 4.3, yaw: 0, pitch: -0.05, active: false }
 
 type Rect = [number, number, number, number] // minX, minZ, maxX, maxZ

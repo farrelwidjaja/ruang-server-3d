@@ -5,7 +5,7 @@ import { useStore } from '../state/store.ts'
 import { RACKS } from '../data/racks.ts'
 import { Room, Lights } from './Room.tsx'
 import { Rack } from './Rack.tsx'
-import { Crac, Ups, Ats, Gardu, Generator, Noc, Door, FireSuppression, SmokeDetectors, Cctv, CCTV_DEF, CableTrays, Person, ExtraTargets } from './Equipment.tsx'
+import { Crac, Ups, Batteries, Ats, Gardu, Generator, Noc, Door, FireSuppression, SmokeDetectors, Cctv, CCTV_DEF, CableTrays, Person, ExtraTargets } from './Equipment.tsx'
 import { PowerLayer, CoolingLayer, NetworkLayer, SecurityLayer } from './Flows.tsx'
 import { HeatLayer } from './HeatLayer.tsx'
 import { CameraRig } from './CameraRig.tsx'
@@ -62,6 +62,7 @@ export function Scene() {
       <Crac id="ac-2" z={-1.2} label="AC RUANGAN 2" />
       <Crac id="ac-3" z={1.2} label="AC CADANGAN" />
       <Ups />
+      <Batteries />
       <Ats />
       <Gardu />
       <Generator />

@@ -8,7 +8,7 @@ import { fmt2 } from '../sim/model.ts'
 
 const GROUPS: Array<[string, DeviceKind[]]> = [
   ['Rak server', ['rack']],
-  ['Listrik', ['ups', 'ats', 'generator', 'pdu']],
+  ['Listrik', ['ups', 'battery', 'ats', 'generator', 'pdu']],
   ['Pendingin dan lorong', ['crac', 'aisle-cold', 'aisle-hot']],
   ['Jaringan dan kabel', ['core', 'tray']],
   ['Keamanan dan pantau', ['door', 'cctv', 'smoke', 'fire', 'noc']],
@@ -36,7 +36,7 @@ export function DeviceList() {
                 <li key={d.id}>
                   <button type="button" className="dev-row" onClick={() => select(d.id)}>
                     <Icon name={KIND_ICON[d.kind]} size={20} />
-                    <span className="dev-name">{d.name}{rs && <span className="dev-sub"> · {rs.usedU} dari 42U · {fmt2(rs.kw)} kW</span>}</span>
+                    <span className="dev-name">{d.name}{rs && <span className="dev-sub">{` · ${rs.usedU} dari 42U · ${fmt2(rs.kw)} kW`}</span>}</span>
                     <StatusText status={deviceStatus(d.id, b, sc)} compact />
                   </button>
                 </li>

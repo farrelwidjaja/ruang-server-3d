@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../state/store.ts'
 import { RACKS, RACK_U, UNIT_TYPES, RACK_POWER_LIMIT, type RackUnit, type UnitTypeId } from '../data/racks.ts'
 import { rackUnits, fmt1, fmt2, UPS_CAPACITY_KW } from '../sim/model.ts'
@@ -30,6 +30,9 @@ export function SandboxPanel() {
   const rack = RACKS.find((r) => r.id === rackId)!
   const rs = b.racks[rackId]
   const extra = sc.extra[rackId] ?? []
+  const units = rackUnits(rack, sc)
+  // kamera langsung menyorot rak yang sedang dipakai di sandbox
+  useEffect(() => { if (!active) useStore.getState().select(rackId, { panel: false }) }, [rackId, active])
 
   const add = (type: UnitTypeId) => {
     const t = UNIT_TYPES[type]
@@ -42,6 +45,7 @@ export function SandboxPanel() {
     const n = (extra.length ?? 0) + 1
     const unit: RackUnit = { id: `${rackId}-baru-${Date.now()}`, type, bottom: slot, name: `${t.label} baru ${n}`, sandbox: true }
     useStore.getState().patchScenario({ extra: { ...sc.extra, [rackId]: [...extra, unit] } })
+    useStore.getState().focusOn(rackId)
     setMsg(`${t.label} dipasang di U${slot}${t.size > 1 ? `–${slot + t.size - 1}` : ''}.`)
   }
   const removeLast = () => {
@@ -80,20 +84,27 @@ export function SandboxPanel() {
       </header>
       <label className="field">
         <span>Pilih rak</span>
-        <select value={rackId} onChange={(e) => { setRackId(e.target.value); setMsg(null); useStore.getState().select(e.target.value, { panel: false }) }} name="pilih-rak">
-          {RACKS.map((r) => <option key={r.id} value={r.id}>{r.name}: {b.racks[r.id].usedU} dari {RACK_U}U, {fmt2(b.racks[r.id].kw)} kW</option>)}
+        <select value={rackId} onChange={(e) => { setRackId(e.target.value); setMsg(null) }} name="pilih-rak">
+          {RACKS.map((r) => <option key={r.id} value={r.id}>{`${r.name}: ${b.racks[r.id].usedU} dari ${RACK_U}U, ${fmt2(b.racks[r.id].kw)} kW`}</option>)}
         </select>
       </label>
       <div className="btn-grid">
-        {ADDABLE.map((t) => (
-          <button key={t} type="button" className="btn" onClick={() => add(t)}>
-            <Icon name="plus" size={18} /> Tambah {UNIT_TYPES[t].label} ({fmt2(UNIT_TYPES[t].kw)} kW)
-          </button>
-        ))}
+        {ADDABLE.map((t) => {
+          const full = findSlot(units, UNIT_TYPES[t].size) === null
+          return (
+            <button key={t} type="button" className="btn" onClick={() => add(t)} disabled={full} aria-describedby={full ? `alasan-${t}` : undefined}>
+              <Icon name="plus" size={18} />{` Tambah ${UNIT_TYPES[t].label} (${fmt2(UNIT_TYPES[t].kw)} kW, ${UNIT_TYPES[t].size}U)`}
+            </button>
+          )
+        })}
         <button type="button" className="btn btn-ghost" onClick={removeLast} disabled={!extra.length}><Icon name="minus" size={18} /> Lepas yang terakhir ditambah</button>
         <button type="button" className="btn btn-ghost" onClick={resetAll}><Icon name="reset" size={18} /> Kembalikan semua rak</button>
       </div>
+      {ADDABLE.filter((t) => findSlot(units, UNIT_TYPES[t].size) === null).map((t) => (
+        <p key={t} id={`alasan-${t}`} className="hint"><Icon name="warn" size={16} />{` Tidak bisa menambah ${UNIT_TYPES[t].label}: ${DEVICE_MAP[rackId].name} tidak punya ${UNIT_TYPES[t].size}U kosong yang bersebelahan (${rs.usedU} dari ${RACK_U}U terisi). Pilih rak lain atau lepas unit dulu.`}</p>
+      ))}
       <p aria-live="polite" className="hint">{msg}</p>
+      <p className="hint">Sandbox ini mengisi rak yang sudah ada. Jumlah rak tetap 8.</p>
       <div className="capbars">
         <CapBar label={`Unit ${DEVICE_MAP[rackId].name}`} value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />
         <CapBar label="Daya rak (PDU)" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />

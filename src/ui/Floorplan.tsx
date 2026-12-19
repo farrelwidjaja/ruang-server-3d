@@ -11,7 +11,7 @@ import { fmt2 } from '../sim/model.ts'
 const VB = { x: -7.8, y: -6.3, w: 20.6, h: 12.6 }
 
 const FILL: Partial<Record<Device['kind'], string>> = {
-  rack: '#1f2329', crac: '#e5e7eb', ups: '#30363e', ats: '#facc15', generator: '#e0a422', noc: '#dbeafe',
+  rack: '#1f2329', crac: '#e5e7eb', ups: '#44546a', battery: '#1f3d33', ats: '#facc15', generator: '#e0a422', noc: '#dbeafe',
   door: '#6b7280', fire: '#dc2626', cctv: '#f1f5f9', tray: '#facc15', 'aisle-cold': '#bfdbfe', 'aisle-hot': '#fed7aa', person: '#ff7a1a',
 }
 

@@ -42,7 +42,7 @@ export const MISSIONS: Mission[] = [
     setup: { power: 'pln-padam' },
     focus: 'ups',
     layer: 'power',
-    intro: (b) => `Tiba-tiba lampu indikator PLN padam. Lihat lapisan Listrik: aliran dari PLN berhenti (tanda silang merah), dan aliran ke rak sekarang berwarna hijau dari baterai UPS. Baterai tersisa ${b.batteryPct}%.`,
+    intro: (b) => `Tiba-tiba lampu indikator PLN padam. Lihat lapisan Listrik: aliran dari PLN berhenti (tanda silang merah), dan aliran ke rak sekarang berwarna hijau dari baterai UPS. Baterai UPS sekarang ${b.batteryPct}% dan terus berkurang selama PLN padam (angka ini sama dengan label UPS di ruangan).`,
     steps: [
       {
         kind: 'prediksi',
@@ -74,7 +74,7 @@ export const MISSIONS: Mission[] = [
           'Mesinnya ada di luar gedung dan memakai solar.',
           'Generator menyala, lalu ATS memindahkan sumber listrik ke generator.',
         ],
-        explain: () => 'Benar. Lihat ruangan: generator sudah menyala dan aliran listrik kembali kuning dari generator. Urutannya: PLN padam → baterai UPS menahan → generator menyala → ATS memindahkan beban ke generator → UPS mengisi baterainya lagi.',
+        explain: () => 'Benar. Lihat ruangan: generator sudah menyala dan aliran listrik kembali kuning dari generator. Urutannya: PLN padam → baterai UPS menahan → generator menyala → ATS memindahkan beban ke generator → UPS mengisi baterainya lagi. Jalur listriknya sekarang: Generator → ATS → UPS → PDU → Rak.',
         after: { power: 'generator' },
         focus: 'generator',
         subjects: ['generator', 'ats'],
@@ -335,3 +335,11 @@ export const MISSIONS: Mission[] = [
 ]
 
 export const STEP_SCORE = { base: 100, wrong: 30, hint: 10, min: 10 }
+
+/** Skor misi: mulai dari 100, dikurangi untuk tiap jawaban kurang tepat dan tiap petunjuk, paling rendah 10. */
+export function scoreOf(log: Array<{ wrong: number; hints: number }>) {
+  const wrong = log.reduce((a, l) => a + l.wrong, 0)
+  const hints = log.reduce((a, l) => a + l.hints, 0)
+  return { wrong, hints, total: Math.max(STEP_SCORE.min, STEP_SCORE.base - wrong * STEP_SCORE.wrong - hints * STEP_SCORE.hint) }
+}
+

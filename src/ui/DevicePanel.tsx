@@ -1,6 +1,6 @@
 import { useStore } from '../state/store.ts'
 import { DEVICE_MAP, KIND_ICON } from '../data/devices.ts'
-import { RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
+import { RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, UNIT_KIND_STYLE, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
 import {
   rackUnits, unitDown, rackNetwork, fmt1, fmt2, CRAC_CAPACITY_KW, UPS_CAPACITY_KW, GENERATOR_KW, GENERATOR_TANK_L, GENERATOR_FUEL_PCT,
   STANDBY_CRAC, type Building, type Scenario, type Status,
@@ -8,6 +8,7 @@ import {
 import { deviceStatus } from './labels.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
+import { PowerChain } from './PowerChain.tsx'
 import { SMOKE_POINTS } from '../data/layout.ts'
 
 export function deviceMetrics(id: string, b: Building, sc: Scenario): Array<[string, string]> {
@@ -39,6 +40,13 @@ export function deviceMetrics(id: string, b: Building, sc: Scenario): Array<[str
         ['Beban', `${fmt1(b.upsLoadKw)} kW dari ${UPS_CAPACITY_KW} kW (${b.upsLoadPct}%)`],
         ['Baterai', `${b.batteryPct}%`],
         ['Sisa baterai saat listrik padam', `±${b.batteryMinutes} menit`],
+      ]
+    case 'battery':
+      return [
+        ['Isi baterai', `${b.batteryPct}%`],
+        ['Sedang dipakai', sc.power === 'pln-padam' ? 'Ya, PLN padam' : 'Tidak, hanya siaga'],
+        ['Cukup untuk', `±${b.batteryMinutes} menit pada beban ${fmt1(b.upsLoadKw)} kW`],
+        ['Bagian dari', 'UPS (lemari di sebelah kiri)'],
       ]
     case 'ats':
       return [
@@ -126,6 +134,12 @@ export function DevicePanel() {
         <h3>Perumpamaannya</h3>
         <p>{d.analogy}</p>
       </section>
+      {['ups', 'battery', 'ats', 'generator', 'pdu'].includes(d.kind) && (
+        <section>
+          <h3>Rantai listrik</h3>
+          <PowerChain />
+        </section>
+      )}
       <section>
         <h3>Angka penting</h3>
         <dl className="metrics">
@@ -173,7 +187,7 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
   const sel = units.find((x) => x.id === selectedUnit)
   return (
     <section className="rackview">
-      <h3>Tampak depan {rack.name}</h3>
+      <h3>{`Tampak depan ${rack.name}`}</h3>
       <div className="capbars">
         <CapBar label="Unit terisi" value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />
         <CapBar label="Daya" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />
@@ -202,7 +216,9 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
                 onClick={() => selectUnit(selectedUnit === row.unit.id ? null : row.unit.id)}
                 aria-pressed={selectedUnit === row.unit.id}
               >
+                <span className="ru-band" style={{ background: UNIT_KIND_STYLE[t.kind].color }} aria-hidden="true" />
                 <span className="ru-u">U{t.size > 1 ? `${row.unit.bottom}–${top}` : top}</span>
+                <Icon name={UNIT_KIND_STYLE[t.kind].icon} size={15} />
                 <span className="ru-name">{row.unit.name}{row.unit.sandbox ? ' (baru)' : ''}</span>
                 <StatusText status={st} compact />
               </button>
@@ -210,6 +226,11 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
           )
         })}
       </ol>
+      <ul className="unit-legend" aria-label="Arti warna pita unit">
+        {(['server', 'switch', 'storage', 'panel'] as const).map((k) => (
+          <li key={k}><span className="ru-band" style={{ background: UNIT_KIND_STYLE[k].color }} aria-hidden="true" /><Icon name={UNIT_KIND_STYLE[k].icon} size={14} /> {UNIT_KIND_STYLE[k].word}</li>
+        ))}
+      </ul>
       {sel && !compact && <UnitDetail rack={rack} unit={sel} />}
     </section>
   )
@@ -228,7 +249,7 @@ function UnitDetail({ rack, unit }: { rack: RackDef; unit: RackUnit }) {
       <p><strong>Perumpamaannya:</strong> {info.analogy}</p>
       <dl className="metrics">
         <div><dt>Jenis</dt><dd>{t.label}</dd></div>
-        <div><dt>Tinggi</dt><dd>{t.size}U (±{fmt1(t.size * U_CM)} cm)</dd></div>
+        <div><dt>Tinggi</dt><dd>{`${t.size}U (±${fmt1(t.size * U_CM)} cm)`}</dd></div>
         <div><dt>Daya</dt><dd>{st === 'gangguan' && t.kind === 'server' && unitDown(rack, unit, sc) ? '0,00 kW (mati)' : `${fmt2(t.kw)} kW`}</dd></div>
       </dl>
       <p><strong>Kalau rusak:</strong> {info.broken}</p>

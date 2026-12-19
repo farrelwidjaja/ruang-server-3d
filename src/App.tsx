@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from './state/store.ts'
-import { TopBar, ViewControls, LayerBar, TourCard, Welcome, Joystick, useWalkKeys } from './ui/Chrome.tsx'
+import { TopBar, ViewControls, LayerBar, TourCard, Welcome, Joystick, WalkBadge, useWalkKeys } from './ui/Chrome.tsx'
 import { LabelLayer } from './ui/LabelLayer.tsx'
 import { Floorplan } from './ui/Floorplan.tsx'
 import { DevicePanel } from './ui/DevicePanel.tsx'
@@ -72,6 +72,13 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // panel selalu mulai dari atas saat dibuka atau berganti isi
+  const learnTab = useStore((s) => s.learnTab)
+  useEffect(() => {
+    const el = document.getElementById('panel-utama')
+    if (el) el.scrollTop = 0
+  }, [panel, selected, learnTab])
+
   const closePanel = () => {
     const s = useStore.getState()
     if (s.panel === 'device') s.select(null, { fly: false, panel: false })
@@ -88,7 +95,7 @@ export function App() {
         <h1 className="sr-only">Ruang Server 3D — Jelajahi Data Center</h1>
         {/* ringkasan teks untuk pembaca layar, setara isi adegan */}
         <div className="sr-only">
-          <p>Ruangan berisi {DEVICES.filter((d) => d.kind === 'rack').length} rak server dalam dua baris yang saling berhadapan, tiga AC ruangan, UPS dengan baterai, panel listrik, generator di luar gedung, ruang pantau NOC, pintu kartu akses, kamera CCTV, detektor asap, dan pemadam gas. Daftar lengkap ada di tombol Daftar.</p>
+          <p>{`Ruangan berisi ${DEVICES.filter((d) => d.kind === 'rack').length} rak server dalam dua baris yang saling berhadapan, tiga AC ruangan, UPS dengan baterai, panel listrik, generator di luar gedung, ruang pantau NOC, pintu kartu akses, kamera CCTV, detektor asap, dan pemadam gas. Daftar lengkap ada di tombol Daftar.`}</p>
         </div>
         {ready && webgl && (
           <Suspense fallback={<div className="loading">Menyiapkan ruangan 3D…</div>}>
@@ -117,6 +124,7 @@ export function App() {
         <ViewControls />
         {!tourActive && <LayerBar />}
         <Joystick />
+        <WalkBadge />
         {activeMission && panel !== 'missions' && !tourActive && (
           <button type="button" className="btn btn-primary back-mission" data-reserve onClick={() => useStore.getState().setPanel('missions')}>
             <Icon name="flag" size={18} /> Kembali ke misi: {missionName}

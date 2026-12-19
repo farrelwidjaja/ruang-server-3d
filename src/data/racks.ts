@@ -22,6 +22,15 @@ export const UNIT_TYPES = {
 
 export type UnitTypeId = keyof typeof UNIT_TYPES
 
+/** Warna pita dan ikon tiap jenis unit: sama di rak 3D, daftar unit di panel, dan legenda. */
+export const UNIT_KIND_STYLE: Record<UnitKind, { color: string; icon: string; word: string }> = {
+  server: { color: '#3b82f6', icon: 'rack', word: 'Server' },
+  switch: { color: '#22c55e', icon: 'network', word: 'Switch' },
+  core: { color: '#16a34a', icon: 'network', word: 'Switch utama' },
+  storage: { color: '#a855f7', icon: 'box', word: 'Storage' },
+  panel: { color: '#9ca3af', icon: 'cable', word: 'Panel kabel' },
+}
+
 export interface RackUnit {
   id: string
   type: UnitTypeId

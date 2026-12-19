@@ -43,6 +43,7 @@ const P: Record<string, string> = {
   hint: 'M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10c-1 1-1 2-1 3H9c0-1 0-2-1-3a6 6 0 0 1 4-10z',
   reset: 'M4 4v6h6M4 10a8 8 0 1 1 2 6',
   sandbox: 'M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6',
+  ups: 'M5 3h14v18H5zM13 7l-4 6h4l-2 5',
 }
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {
