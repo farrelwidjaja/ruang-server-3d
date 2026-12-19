@@ -12,6 +12,7 @@ import { DeviceList, Legend, Settings } from './ui/Panels.tsx'
 import { Icon } from './ui/icons.tsx'
 import { DEVICES } from './data/devices.ts'
 import { MISSIONS } from './data/missions.ts'
+import { TEST_3D } from './lib/testMode.ts'
 
 const Scene = lazy(() => import('./three/Scene.tsx').then((m) => ({ default: m.Scene })))
 
@@ -41,7 +42,7 @@ export function App() {
 
   useEffect(() => {
     const s = useStore.getState()
-    s.setWebgl(hasWebGL())
+    s.setWebgl(TEST_3D || hasWebGL())
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     s.setSystemReducedMotion(mq.matches)
     const onMq = () => s.setSystemReducedMotion(mq.matches)

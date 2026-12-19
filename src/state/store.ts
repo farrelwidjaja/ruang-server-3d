@@ -1,3 +1,4 @@
+import { TEST_3D } from '../lib/testMode.ts'
 import { create } from 'zustand'
 import { BASE_SCENARIO, building, heatTarget, type Building, type Scenario, type Live } from '../sim/model.ts'
 import { load, save } from '../lib/persist.ts'
@@ -187,5 +188,5 @@ export const useStore = create<State>((set, get) => ({
 
 export const isReduced = () => {
   const s = useStore.getState()
-  return s.reducedMotion || s.systemReducedMotion
+  return s.reducedMotion || s.systemReducedMotion || TEST_3D
 }

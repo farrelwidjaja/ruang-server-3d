@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, type GLProps } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
 import { useStore } from '../state/store.ts'
@@ -10,6 +10,23 @@ import { PowerLayer, CoolingLayer, NetworkLayer, SecurityLayer } from './Flows.t
 import { HeatLayer } from './HeatLayer.tsx'
 import { CameraRig } from './CameraRig.tsx'
 import { LabelTracker } from './LabelTracker.tsx'
+import { TEST_3D } from '../lib/testMode.ts'
+import { SoftRenderer, setOwnerResolver } from './softRenderer.ts'
+import { DEVICE_MAP } from '../data/devices.ts'
+
+if (TEST_3D) {
+  setOwnerResolver((o) => {
+    let p: THREE.Object3D | null = o
+    while (p) { if (p.name && DEVICE_MAP[p.name]) return p.name; p = p.parent }
+    return null
+  })
+}
+const softGl = (d: { canvas?: unknown }) => {
+  const r = new SoftRenderer(d.canvas as HTMLCanvasElement)
+  ;(window as unknown as { __soft: SoftRenderer }).__soft = r
+  return r as unknown as THREE.WebGLRenderer
+}
+const glProps: GLProps = TEST_3D ? (softGl as unknown as GLProps) : { antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }
 
 export function Scene() {
   const quality = useStore((s) => s.quality)
@@ -23,7 +40,7 @@ export function Scene() {
       className="scene-canvas"
       dpr={dpr}
       shadows={shadows ? 'percentage' : false}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping }}
+      gl={glProps}
       camera={{ fov: 50, near: 0.1, far: 120, position: [8.5, 11.5, 12.5] }}
       onPointerMissed={(e) => { if (e.type === 'click' && !useStore.getState().tour.active && useStore.getState().camMode === 'orbit') useStore.getState().select(null, { fly: false }) }}
       aria-hidden="true"
