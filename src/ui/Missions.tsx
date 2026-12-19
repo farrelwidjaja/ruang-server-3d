@@ -13,6 +13,8 @@ export function startMission(m: Mission) {
   s.setActiveMission(m.id)
   s.setHighlight(m.focus)
   s.focusOn(m.focus)
+  // misi baru dimulai dari atas panel
+  requestAnimationFrame(() => document.querySelector('.panel')?.scrollTo({ top: 0 }))
 }
 
 export function endMission() {
@@ -108,6 +110,8 @@ function MissionRunner({ mission }: { mission: Mission }) {
   const next = () => {
     if (stepIdx + 1 < mission.steps.length) {
       frozen.current = null
+      // langkah baru dimulai dari atas panel, supaya judul dan pertanyaannya terbaca
+      document.querySelector('.panel')?.scrollTo({ top: 0 })
       setStepIdx(stepIdx + 1)
       setPicked([])
       setHints(0)

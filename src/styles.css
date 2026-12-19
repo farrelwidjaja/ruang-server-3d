@@ -148,6 +148,7 @@ button { touch-action: manipulation; }
 /* ---------- kendali kamera ---------- */
 .viewctl { position: absolute; right: 16px; bottom: 16px; z-index: 10; display: flex; gap: 8px; align-items: stretch; transition: right 0.25s ease; }
 .has-panel .viewctl { right: calc(var(--panel-w) + 16px); }
+.has-panel .walk-ui { right: calc(var(--panel-w) + 16px); }
 .vbtn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 48px; min-width: 48px; padding: 0 12px;
   border-radius: 12px; border: 1.5px solid #111; background: #fff; color: #111; font-weight: 750; font-size: 14px; cursor: pointer;
@@ -392,6 +393,7 @@ button.ru:hover { border-color: var(--orange); }
   .tour-card h2 { font-size: 19px; }
   .tour-card .btn { flex: 1 1 auto; }
   .walk-ui { right: 8px; bottom: 64px; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .has-panel .walk-ui { right: 8px; bottom: calc(56dvh + 8px); }
   .walk-help { display: none; }
   .walk-help-short { display: block !important; }
   .joystick { display: none; }

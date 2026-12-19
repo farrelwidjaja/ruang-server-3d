@@ -59,10 +59,13 @@ export function SandboxPanel() {
   }
 
   const warnings: Array<{ status: 'peringatan' | 'gangguan'; text: string }> = []
+  // ambang sama dengan bilah kapasitas di bawahnya (90% = peringatan)
   if (rs.usedU >= RACK_U) warnings.push({ status: 'peringatan', text: `Rak penuh: ${rs.usedU} dari ${RACK_U}U terisi` })
+  else if (rs.usedU >= RACK_U * 0.9) warnings.push({ status: 'peringatan', text: `Rak hampir penuh: ${rs.usedU} dari ${RACK_U}U terisi` })
   if (rs.kw > RACK_POWER_LIMIT) warnings.push({ status: 'gangguan', text: `Daya ${fmt2(rs.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
+  else if (rs.kw >= RACK_POWER_LIMIT * 0.9) warnings.push({ status: 'peringatan', text: `Daya rak ${fmt2(rs.kw)} kW, mendekati batas PDU (${fmt1(RACK_POWER_LIMIT)} kW)` })
   if (b.upsLoadKw > UPS_CAPACITY_KW) warnings.push({ status: 'gangguan', text: `Beban UPS ${fmt1(b.upsLoadKw)} kW melebihi kemampuan UPS (${UPS_CAPACITY_KW} kW)` })
-  else if (b.upsLoadPct >= 85) warnings.push({ status: 'peringatan', text: `Beban UPS ${b.upsLoadPct}%, mendekati batas` })
+  else if (b.upsLoadPct >= 90) warnings.push({ status: 'peringatan', text: `Beban UPS ${b.upsLoadPct}%, mendekati batas` })
   if (b.heatKw > b.coolingCapacityKw) warnings.push({ status: 'gangguan', text: `Pendingin tidak lagi cukup: panas ${fmt1(b.heatKw)} kW, kemampuan AC ${fmt1(b.coolingCapacityKw)} kW. Suhu akan naik melewati batas aman.` })
   else if (b.heatKw > b.coolingCapacityKw * 0.9) warnings.push({ status: 'peringatan', text: `Pendingin hampir penuh: ${fmt1(b.heatKw)} dari ${fmt1(b.coolingCapacityKw)} kW` })
   if (rs.inlet >= 27) warnings.push({ status: 'peringatan', text: `Udara masuk rak ${fmt1(rs.inlet)}°C, di atas batas aman 27°C` })
