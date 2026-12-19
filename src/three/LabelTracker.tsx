@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { labelRuntime } from '../ui/LabelLayer.tsx'
 import { FADEABLE, ownerOf } from './framing.ts'
+import { useStore } from '../state/store.ts'
 
 type Rect = { x: number; y: number; w: number; h: number }
 
@@ -55,6 +56,8 @@ export function LabelTracker() {
       // label perangkat yang titiknya tertutup benda lain disembunyikan, supaya garis penunjuk
       // tidak menunjuk ke benda yang salah (misalnya lorong di balik rak)
       const next = new Set<string>()
+      // perangkat yang sedang dibuat transparan tidak perlu label
+      for (const f of useStore.getState().faded) next.add(f)
       const camPos = camera.getWorldPosition(new THREE.Vector3())
       for (const e of rt.entries) {
         if (!e.device || e.id === rt.focus) continue

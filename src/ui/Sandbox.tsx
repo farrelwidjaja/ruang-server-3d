@@ -100,9 +100,19 @@ export function SandboxPanel() {
         <button type="button" className="btn btn-ghost" onClick={removeLast} disabled={!extra.length}><Icon name="minus" size={18} /> Lepas yang terakhir ditambah</button>
         <button type="button" className="btn btn-ghost" onClick={resetAll}><Icon name="reset" size={18} /> Kembalikan semua rak</button>
       </div>
-      {ADDABLE.filter((t) => findSlot(units, UNIT_TYPES[t].size) === null).map((t) => (
-        <p key={t} id={`alasan-${t}`} className="hint"><Icon name="warn" size={16} />{` Tidak bisa menambah ${UNIT_TYPES[t].label}: ${DEVICE_MAP[rackId].name} tidak punya ${UNIT_TYPES[t].size}U kosong yang bersebelahan (${rs.usedU} dari ${RACK_U}U terisi). Pilih rak lain atau lepas unit dulu.`}</p>
-      ))}
+      {(() => {
+        const blocked = ADDABLE.filter((t) => findSlot(units, UNIT_TYPES[t].size) === null)
+        if (!blocked.length) return null
+        // satu alasan bila semua tombol tambah mati karena rak penuh, supaya tidak berulang tiga kali
+        if (blocked.length === ADDABLE.length && rs.usedU >= RACK_U) {
+          return blocked.map((t, i) => (
+            <p key={t} id={`alasan-${t}`} className={i === 0 ? 'hint' : 'sr-only'}><Icon name="warn" size={16} />{` Tombol tambah mati karena ${DEVICE_MAP[rackId].name} sudah penuh (${rs.usedU} dari ${RACK_U}U terisi). Pilih rak lain atau lepas unit dulu.`}</p>
+          ))
+        }
+        return blocked.map((t) => (
+          <p key={t} id={`alasan-${t}`} className="hint"><Icon name="warn" size={16} />{` Tidak bisa menambah ${UNIT_TYPES[t].label}: ${DEVICE_MAP[rackId].name} tidak punya ${UNIT_TYPES[t].size}U kosong yang bersebelahan (${rs.usedU} dari ${RACK_U}U terisi). Pilih rak lain atau lepas unit dulu.`}</p>
+        ))
+      })()}
       <p aria-live="polite" className="hint">{msg}</p>
       <p className="hint">Sandbox ini mengisi rak yang sudah ada. Jumlah rak tetap 8.</p>
       <div className="capbars">
