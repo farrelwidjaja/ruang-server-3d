@@ -33,7 +33,7 @@ export function freeRect(W: number, H: number): Rect {
   const tour = document.querySelector('.tour-card')
   if (tour) y1 = Math.min(y1, tour.getBoundingClientRect().top - top - 8)
   if (mobile) {
-    for (const sel of ['.viewctl', '.back-mission']) {
+    for (const sel of ['.viewctl', '.back-mission', '.map-open']) {
       const el = document.querySelector(sel)
       if (el) y0 = Math.max(y0, el.getBoundingClientRect().bottom - top + 6)
     }
