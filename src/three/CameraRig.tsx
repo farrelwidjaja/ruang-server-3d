@@ -65,6 +65,8 @@ export function CameraRig() {
   const panelOpen = useStore((s) => s.panel !== 'none' && !s.tour.active)
   const tourActive = useStore((s) => s.tour.active)
   const tourStep = useStore((s) => s.tour.step)
+  const mapOpen = useStore((s) => s.mapOpen)
+  const layerOn = useStore((s) => s.layer !== 'none')
   const size = useThree((s) => s.size)
   const scene = useThree((s) => s.scene)
   const offset = useRef({ x: 0, y: 0 })
@@ -90,7 +92,7 @@ export function CameraRig() {
       moveOffset(viewOffsetFor(size.width, size.height, freeRect(size.width, size.height)), isReduced())
     }, 90)
     return () => clearTimeout(t)
-  }, [size.width, size.height, panelOpen, tourActive, tourStep]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [size.width, size.height, panelOpen, tourActive, tourStep, mapOpen, layerOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // sorot perangkat: hitung sudut yang tidak terhalang, lalu terbang ke sana
   useEffect(() => {
