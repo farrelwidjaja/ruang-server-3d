@@ -173,6 +173,10 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
 
   const otherBoxes = [...boxes.entries()].filter(([id]) => !subjects.has(id) && !DEVICE_MAP[id]?.kind.startsWith('aisle')).map(([, b]) => b.clone().expandByScalar(0.25))
 
+  // rak lain boleh dibuat transparan supaya rak yang dibahas terlihat dari depan, bukan dari atas;
+  // kecuali rak yang memuat subjek (PDU menempel di rak A2)
+  const canFade = (owner: string) => FADEABLE.has(owner) || (owner.startsWith('rak-') && !(owner === 'rak-a2' && subjects.has('pdu')))
+
   const firstBlocker = (origin: THREE.Vector3, target: THREE.Vector3, fade: Set<string>, far: number) => {
     const dir = target.clone().sub(origin)
     const dist = dir.length()
@@ -183,7 +187,7 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
       const ob = info.get(h.object)!
       if (ob.wallNormal && ob.wallNormal.dot(dir) > 0) continue // sisi belakang dinding tidak terlihat
       if (ob.owner && subjects.has(ob.owner)) return null
-      if (ob.owner && FADEABLE.has(ob.owner)) { fade.add(ob.owner); continue }
+      if (ob.owner && canFade(ob.owner)) { fade.add(ob.owner); continue }
       return ob.owner ?? 'dinding'
     }
     return null
