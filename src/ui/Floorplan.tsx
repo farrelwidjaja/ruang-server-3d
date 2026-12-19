@@ -141,6 +141,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const cxView = VB.x + view.x + VB.w / k / 2
   const clampX = (x: number, w: number) => mode === 'mini' ? x : Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
   const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 22
+  // denah sangat kecil (misalnya di atas panel ponsel): hanya label penting yang ditampilkan
+  const crowded = mode === 'full' && pxPerUnit < 16
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
@@ -204,7 +206,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
                 opacity={d.kind.startsWith('aisle') ? (layer === 'heat' ? 0 : 0.85) : 1}
               />
               {/* label menempel pada kotaknya: digambar di koordinat yang sama */}
-              <PlanLabel
+              {(!crowded || isFocus || d.kind === 'rack' || d.priority >= 3) && <PlanLabel
                 x={x}
                 y={(d.kind === 'rack' && !isFocus) || d.kind.startsWith('aisle') ? z : d.kind === 'rack' ? (z < 0 ? z - h / 2 - fs * 1.6 : z + h / 2 + fs * 1.0) : d.id === 'cctv-2' ? z + h / 2 + fs * 0.9 : z - h / 2 - fs * 0.9}
                 text={label}
@@ -214,7 +216,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
                 inside={d.kind === 'rack' && !isFocus}
                 focus={isFocus}
                 clampX={d.kind === 'rack' && !isFocus ? undefined : clampX}
-              />
+              />}
             </g>
           )
         })}
