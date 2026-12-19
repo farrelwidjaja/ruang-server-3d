@@ -51,7 +51,7 @@ function FloorText({ tex, z }: { tex: THREE.Texture; z: number }) {
     <group ref={ref} position={[-1.15, 0.008, z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ noRay: true }}>
         <planeGeometry args={[2.5, 0.39]} />
-        <meshBasicMaterial map={tex} transparent toneMapped={false} />
+        <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   )
