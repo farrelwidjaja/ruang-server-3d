@@ -94,7 +94,7 @@ function Quiz() {
   const [score, setScore] = useState(0)
   const [done, setDone] = useState(false)
   const head = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { head.current?.focus() }, [i, done])
+  useEffect(() => { head.current?.focus({ preventScroll: true }) }, [i, done])
   if (done) {
     return (
       <div className="quiz">

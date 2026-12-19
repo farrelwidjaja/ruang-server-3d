@@ -88,7 +88,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
   if (!frozen.current) frozen.current = { q: step.question(b), options: step.options(b) }
   const { q, options } = frozen.current
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [stepIdx, finished])
+  useEffect(() => { document.querySelector('.panel')?.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }) }, [stepIdx, finished])
 
   const choose = (i: number) => {
     if (solved || picked.includes(i)) return
