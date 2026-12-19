@@ -110,7 +110,9 @@ export default function TestRunner() {
         thumbCanvas.width = W
         thumbCanvas.height = H
         thumbCanvas.getContext('2d')!.drawImage(soft.domElement, 0, 0)
-        if (layers) { layers.visible = false; soft.renderNow(); await wait(20) }
+        // gambar ulang lalu ukur langsung tanpa jeda, supaya ukuran kanvas tidak sempat berubah di antaranya
+        if (layers) layers.visible = false
+        soft.renderNow()
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
         let worst = 1
         const notes: string[] = []
@@ -121,6 +123,7 @@ export default function TestRunner() {
           const seen = (inFree?.visiblePx ?? 0) / all.totalPx
           if (c.overview && !OVERVIEW_SEEN.has(id)) { /* rak saling menutupi dari atas: cukup masuk bingkai */ } else worst = Math.min(worst, seen)
           if (seen < 0.6 && (!c.overview || OVERVIEW_SEEN.has(id))) notes.push(`${DEVICE_MAP[id]?.short ?? id} terlihat ${Math.round(seen * 100)}%`)
+          if (seen === 0) notes.push(`[periksa: ${all.visiblePx} piksel di seluruh gambar, kanvas ${soft.domElement.width}×${soft.domElement.height}, area ${Math.round(free.x0)},${Math.round(free.y0)}–${Math.round(free.x1)},${Math.round(free.y1)}]`)
           minX = Math.min(minX, all.minX); minY = Math.min(minY, all.minY); maxX = Math.max(maxX, all.maxX); maxY = Math.max(maxY, all.maxY)
         }
         const fw = free.x1 - free.x0
