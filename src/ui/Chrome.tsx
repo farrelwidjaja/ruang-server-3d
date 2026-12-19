@@ -256,7 +256,8 @@ export function TourCard() {
     s.setLayer(step.layer)
     s.setHighlight(step.target)
     s.focusOn(step.target ? step.subjects ?? [step.target] : null, { prefer: step.view })
-    head.current?.focus()
+    head.current?.closest(".tour-card")?.scrollTo({ top: 0 })
+    head.current?.focus({ preventScroll: true })
   }, [tour.active, tour.step, step])
   void reduced
   if (!tour.active) return null

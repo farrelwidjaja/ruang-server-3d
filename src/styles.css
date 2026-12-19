@@ -470,3 +470,10 @@ button.ru:hover { border-color: var(--orange); }
 
 /* kartu tur di layar lebar digeser ke kiri supaya tidak menutupi tombol kamera, tanpa keluar layar */
 @media (min-width: 720px) { .tour-card { margin-left: max(calc(296px - 50vw), min(0px, calc(50vw - 916px))); } }
+
+/* tombol tur selalu terlihat walau teks langkah panjang (terutama di ponsel) */
+.tour-card .btn-row { position: sticky; bottom: -16px; margin: 4px -4px -6px; padding: 8px 4px 6px; background: rgba(14, 14, 17, 0.98); }
+@media (max-width: 719px) {
+  .tour-card .btn-row { bottom: -14px; gap: 6px; }
+  .tour-card p { font-size: 15px; line-height: 1.45; }
+}
