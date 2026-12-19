@@ -484,3 +484,4 @@ button.ru:hover { border-color: var(--orange); }
 @media (max-width: 340px) { .tour-card .btn-row .btn svg { display: none; } }
 @media (max-width: 719px) { .tour-card .btn-row.tour-end { flex-wrap: wrap; } .tour-card .btn-row.tour-end .btn { flex: 1 1 40%; white-space: normal; } }
 @media (max-width: 340px) { .viewctl { gap: 5px; } .vbtn { font-size: 12px; padding: 2px 1px; letter-spacing: -0.1px; } }
+.feedback-area { scroll-margin-top: 56px; }

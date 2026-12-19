@@ -89,6 +89,13 @@ function MissionRunner({ mission }: { mission: Mission }) {
   const { q, options } = frozen.current
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { document.querySelector('.panel')?.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }) }, [stepIdx, finished])
+  // sesudah menjawab, tanggapan dan tombol Lanjut digeser ke dalam layar (penting di ponsel yang panelnya pendek)
+  const feedbackRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!picked.length) return
+    const reduce = useStore.getState().reducedMotion || useStore.getState().systemReducedMotion
+    feedbackRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  }, [picked.length, solved])
 
   const choose = (i: number) => {
     if (solved || picked.includes(i)) return
@@ -179,7 +186,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
           )
         })}
       </div>
-      <div aria-live="polite" className="feedback-area">
+      <div aria-live="polite" className="feedback-area" ref={feedbackRef}>
         {lastWrong && <p className="feedback wrong" id={`fb-${picked[picked.length - 1]}`}><Icon name="stop" size={18} /> {lastWrong.feedback}</p>}
         {solved && <p className="feedback right"><Icon name="check" size={18} /> {step.explain(useStore.getState().b)}</p>}
       </div>
