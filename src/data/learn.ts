@@ -49,7 +49,7 @@ export const TOUR: TourStep[] = [
     analogy: 'Seperti menghirup udara segar dari depan dan mengembuskan napas hangat ke belakang.',
     target: 'lorong-dingin',
     subjects: ['lorong-dingin', 'lorong-panas-a', 'lorong-panas-b'],
-    view: { pos: [-0.5, 12, 1.4], target: [-1.15, 0, 0] },
+    view: { pos: [-1.15, 14, 0.2], target: [-1.15, 0, 0] },
     layer: 'cooling',
   },
   {
