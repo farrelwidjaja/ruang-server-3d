@@ -29,6 +29,21 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const svg = useRef<SVGSVGElement>(null)
   const camG = useRef<SVGGElement>(null)
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null)
+  const [size, setSize] = useState({ w: 1000, h: 600 })
+  useEffect(() => {
+    const el = svg.current
+    if (!el) return
+    const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); if (r.width > 0) setSize({ w: r.width, h: r.height }) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // di layar sempit, tampilan awal denah layar penuh langsung memperbesar ruangan supaya tulisan terbaca
+  const narrow = mode === 'full' && size.w < 520
+  const homeView = () => {
+    if (!narrow) return { k: 1, x: 0, y: 0 }
+    const nk = VB.w / 14.8
+    return { k: nk, x: (ROOM.minX + ROOM.maxX) / 2 - VB.w / nk / 2 - VB.x, y: (ROOM.minZ + ROOM.maxZ) / 2 - VB.h / nk / 2 - VB.y }
+  }
 
   // posisi kamera di denah, diperbarui pelan supaya hemat
   useEffect(() => {
@@ -67,16 +82,16 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const tourOn = useStore((s) => s.tour.active)
   useEffect(() => {
     if (mode !== 'full') return
-    if (!focus) { setView({ k: 1, x: 0, y: 0 }); return }
+    if (!focus) { setView(homeView()); return }
     const d = DEVICES.find((x) => x.id === focus)
     if (!d) return
-    const nk = 1.7
+    const nk = Math.max(1.7, narrow ? VB.w / 10 : 1.7)
     const w = VB.w / nk
     const h = VB.h / nk
     // saat tur, kartunya menutup bagian bawah, jadi perangkat ditaruh lebih ke atas
     const cy = d.plan[1] + (tourOn ? h * 0.22 : 0)
     setView({ k: nk, x: d.plan[0] - w / 2 - VB.x, y: cy - h / 2 - VB.y })
-  }, [focus, mode, tourOn])
+  }, [focus, mode, tourOn, narrow])
 
   const k = view.k
   const vb = `${VB.x + view.x} ${VB.y + view.y} ${VB.w / k} ${VB.h / k}`
@@ -118,7 +133,9 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   }
 
   // ukuran huruf tetap di layar walau denah diperbesar
-  const fs = (mode === 'mini' ? 0.34 : 0.3) / Math.sqrt(k)
+  // denah penuh: ukuran huruf dihitung dari piksel layar (sekitar 13 piksel); peta kecil memakai ukuran lama
+  const pxPerUnit = Math.min(size.w / (VB.w / k), size.h / (VB.h / k))
+  const fs = mode === 'mini' ? 0.34 / Math.sqrt(k) : 13 / Math.max(1, pxPerUnit)
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
 
@@ -201,7 +218,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       <div className="plan-tools" data-reserve>
         <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah"><Icon name="plus" size={18} /></button>
         <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1 / 1.4)} aria-label="Perkecil denah"><Icon name="minus" size={18} /></button>
-        <button type="button" className="btn-icon-sm" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => setView(homeView())} aria-label="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
       </div>
     </div>
   )
