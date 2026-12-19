@@ -79,6 +79,7 @@ for (const m of MISSIONS) {
     const opts = st.options(sb)
     ok(opts.filter((o) => o.correct).length === 1, `misi ${m.id} langkah ${i + 1}: tepat satu jawaban benar`)
     ok(opts.filter((o) => !o.correct).every((o) => o.feedback.length > 20), `misi ${m.id} langkah ${i + 1}: umpan balik salah`)
+    ok(opts.some((o) => !o.correct && o.text.length >= opts.find((x) => x.correct)!.text.length), `misi ${m.id} langkah ${i + 1}: jawaban benar bukan yang terpanjang`)
     ok(st.hints.length >= 3, `misi ${m.id} langkah ${i + 1}: 3 petunjuk`)
   }
 }

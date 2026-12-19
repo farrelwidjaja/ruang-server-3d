@@ -63,6 +63,21 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     return c.toDataURL()
   }, [layer, b, sc])
 
+  // di denah layar penuh, geser denah ke perangkat yang sedang dipilih atau disorot tur
+  const tourOn = useStore((s) => s.tour.active)
+  useEffect(() => {
+    if (mode !== 'full') return
+    if (!focus) { setView({ k: 1, x: 0, y: 0 }); return }
+    const d = DEVICES.find((x) => x.id === focus)
+    if (!d) return
+    const nk = 1.7
+    const w = VB.w / nk
+    const h = VB.h / nk
+    // saat tur, kartunya menutup bagian bawah, jadi perangkat ditaruh lebih ke atas
+    const cy = d.plan[1] + (tourOn ? h * 0.22 : 0)
+    setView({ k: nk, x: d.plan[0] - w / 2 - VB.x, y: cy - h / 2 - VB.y })
+  }, [focus, mode, tourOn])
+
   const k = view.k
   const vb = `${VB.x + view.x} ${VB.y + view.y} ${VB.w / k} ${VB.h / k}`
   const zoomBy = (f: number) => setView((v) => {
@@ -104,7 +119,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
   // ukuran huruf tetap di layar walau denah diperbesar
   const fs = (mode === 'mini' ? 0.34 : 0.3) / Math.sqrt(k)
-  const devices = DEVICES.filter((d) => !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind) && !(mode === 'mini' && d.kind === 'person'))
+  // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
+  const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
 
   return (
     <div className={`plan plan-${mode}`}>
@@ -120,6 +136,13 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         onPointerCancel={onUp}
         onWheel={onWheel}
       >
+        <defs>
+          {[['on', '#d99a00'], ['ups', '#16a34a'], ['cold', '#2f8cff'], ['hot', '#f2541b']].map(([id, c]) => (
+            <marker key={id} id={`arrow-${id}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 Z" fill={c} />
+            </marker>
+          ))}
+        </defs>
         {/* halaman luar dan lantai */}
         <rect x={VB.x - 10} y={VB.y - 10} width={VB.w + 20} height={VB.h + 20} fill="#c9d1c6" />
         <rect x={7.2} y={-4.6} width={4.4} height={8.4} fill="#d6d8db" />
@@ -131,7 +154,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
         {/* lapisan sederhana di denah */}
         {layer === 'power' && <PowerPlan phase={sc.power} />}
-        {layer === 'cooling' && <CoolingPlan />}
+        {layer === 'cooling' && <CoolingPlan failed={sc.failedCrac} standbyOn={sc.standbyOn} />}
         {layer === 'network' && <NetworkPlan cut={sc.netCut} />}
         {layer === 'security' && <SecurityPlan />}
 
@@ -203,24 +226,36 @@ function PowerPlan({ phase }: { phase: string }) {
   const on = '#d99a00'
   const off = '#9ca3af'
   const racks = RACKS.map((r) => rackPosition(r))
+  const feed = phase === 'pln-padam' ? '#16a34a' : on
+  const feedArrow = phase === 'pln-padam' ? 'url(#arrow-ups)' : 'url(#arrow-on)'
   return (
     <g fill="none" strokeWidth={0.12} strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="8.2,2.6 7.6,2.6 7.6,-2.2 6.7,-2.2" stroke={phase === 'normal' ? on : off} strokeDasharray={phase === 'normal' ? undefined : '0.3 0.2'} />
-      <polyline points="8.9,-2.4 7.6,-2.4 7.6,-2.25 6.7,-2.2" stroke={phase === 'generator' ? on : off} strokeDasharray={phase === 'generator' ? undefined : '0.3 0.2'} />
-      <polyline points="6.7,-2.2 6.3,-2.2 6.3,-3.9 4.3,-3.9 4.3,-4.45" stroke={phase === 'pln-padam' ? off : on} />
-      <polyline points="4.3,-4.4 1,-3 -2.9,-3" stroke={phase === 'pln-padam' ? '#16a34a' : on} />
-      <polyline points="1,-3 1,3 -2.9,3" stroke={phase === 'pln-padam' ? '#16a34a' : on} />
-      {racks.map(([x, , z], i) => <line key={i} x1={x} y1={Math.sign(z) * 3} x2={x} y2={Math.sign(z) * 1.7} stroke={phase === 'pln-padam' ? '#16a34a' : on} />)}
+      {/* sumber PLN di luar gedung */}
+      <rect x={8.2} y={2.1} width={0.8} height={1.0} rx={0.05} fill="#cbd5e1" stroke="#374151" strokeWidth={0.04} />
+      <text x={8.6} y={3.55} fontSize={0.3} textAnchor="middle" fill="#111827" stroke="none" fontWeight={700}>PLN{phase === 'normal' ? '' : ' ✕'}</text>
+      <polyline points="8.2,2.6 7.6,2.6 7.6,-2.2 6.95,-2.2" stroke={phase === 'normal' ? on : off} strokeDasharray={phase === 'normal' ? undefined : '0.3 0.2'} markerEnd={phase === 'normal' ? 'url(#arrow-on)' : undefined} />
+      <polyline points="8.9,-2.4 7.6,-2.4 7.6,-2.25 6.95,-2.2" stroke={phase === 'generator' ? on : off} strokeDasharray={phase === 'generator' ? undefined : '0.3 0.2'} markerEnd={phase === 'generator' ? 'url(#arrow-on)' : undefined} />
+      <polyline points="6.7,-2.2 6.3,-2.2 6.3,-3.9 4.3,-3.9 4.3,-4.4" stroke={phase === 'pln-padam' ? off : on} markerEnd={phase === 'pln-padam' ? undefined : 'url(#arrow-on)'} />
+      <polyline points="4.3,-4.4 1,-3 -2.9,-3" stroke={feed} />
+      <polyline points="1,-3 1,3 -2.9,3" stroke={feed} />
+      {racks.map(([x, , z], i) => <line key={i} x1={x} y1={Math.sign(z) * 3} x2={x} y2={Math.sign(z) * 1.85} stroke={feed} markerEnd={feedArrow} />)}
     </g>
   )
 }
 
-function CoolingPlan() {
+const CRAC_Z: Record<string, number> = { 'ac-1': -3.6, 'ac-2': -1.2, 'ac-3': 1.2 }
+
+function CoolingPlan({ failed, standbyOn }: { failed: string | null; standbyOn: boolean }) {
+  const active = (id: string) => (id === 'ac-3' ? standbyOn : id !== failed)
   return (
     <g fill="none" strokeWidth={0.12} strokeLinecap="round">
-      {[-3.6, -1.2, 1.2].map((z, i) => <polyline key={z} points={`-6,${z} -3.4,${(i - 1) * 0.25} 0.3,${(i - 1) * 0.25}`} stroke="#2f8cff" />)}
-      <polyline points="0.3,-2.6 -6.1,-2.6 -6.45,-3.6" stroke="#f2541b" />
-      <polyline points="0.3,2.6 -5.9,2.6 -6.45,0" stroke="#f2541b" />
+      {Object.entries(CRAC_Z).map(([id, z], i) => active(id)
+        ? <polyline key={id} points={`-6,${z} -3.4,${(i - 1) * 0.25} 0.1,${(i - 1) * 0.25}`} stroke="#2f8cff" markerEnd="url(#arrow-cold)" />
+        : id === failed
+          ? <g key={id} stroke="#dc2626" strokeWidth={0.14}><line x1={-6.8} y1={z - 0.3} x2={-6.2} y2={z + 0.3} /><line x1={-6.8} y1={z + 0.3} x2={-6.2} y2={z - 0.3} /></g>
+          : null)}
+      <polyline points="0.3,-2.6 -6.1,-2.6 -6.45,-3.35" stroke="#f2541b" markerEnd="url(#arrow-hot)" />
+      <polyline points="0.3,2.6 -5.9,2.6 -6.45,0.2" stroke="#f2541b" markerEnd="url(#arrow-hot)" />
     </g>
   )
 }

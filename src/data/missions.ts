@@ -46,7 +46,7 @@ export const MISSIONS: Mission[] = [
         kind: 'prediksi',
         question: () => 'Listrik PLN baru saja padam. Menurutmu apa yang terjadi pada server di detik pertama?',
         options: () => [
-          { text: 'Semua server langsung mati karena tidak ada listrik.', feedback: 'Kurang tepat. Server memang butuh listrik terus, tapi ruangan ini punya UPS. Baterainya mengambil alih tanpa jeda sedetik pun, jadi server tetap menyala.' },
+          { text: 'Semua server langsung mati karena tidak ada lagi listrik yang masuk ke ruangan.', feedback: 'Kurang tepat. Server memang butuh listrik terus, tapi ruangan ini punya UPS. Baterainya mengambil alih tanpa jeda sedetik pun, jadi server tetap menyala.' },
           { text: 'Baterai UPS langsung mengambil alih tanpa jeda, server tetap menyala.', correct: true, feedback: '' },
           { text: 'Generator langsung menanggung beban di detik pertama.', feedback: 'Hampir. Generator memang cadangan, tapi mesinnya butuh beberapa detik untuk menyala dan stabil. Selama jeda itu, UPS yang menjaga server.' },
           { text: 'Server tetap jalan seperti biasa tanpa bantuan perangkat apa pun.', feedback: 'Kurang tepat. Tanpa sumber cadangan, server ikut mati. Yang menjaga server di detik pertama adalah baterai UPS.' },
@@ -62,7 +62,7 @@ export const MISSIONS: Mission[] = [
         kind: 'prediksi',
         question: () => 'Baterai UPS terus berkurang. Apa yang seharusnya terjadi berikutnya?',
         options: () => [
-          { text: 'Petugas menunggu PLN kembali sambil berharap baterai cukup.', feedback: 'Kurang tepat. Padam PLN bisa berjam-jam, sedangkan baterai hanya belasan menit. Karena itu generator harus mengambil alih.' },
+          { text: 'Petugas menunggu PLN kembali sambil berharap baterai UPS cukup sampai listrik normal lagi.', feedback: 'Kurang tepat. Padam PLN bisa berjam-jam, sedangkan baterai hanya belasan menit. Karena itu generator harus mengambil alih.' },
           { text: 'UPS mengisi ulang baterainya sendiri tanpa sumber listrik.', feedback: 'Kurang tepat. Baterai hanya bisa diisi kalau ada sumber listrik. Saat PLN padam, sumber itu adalah generator.' },
           { text: 'Generator menyala, lalu saklar otomatis (ATS) memindahkan beban ke generator.', correct: true, feedback: '' },
           { text: 'Semua server dipindahkan ke rak lain.', feedback: 'Kurang tepat. Semua rak memakai sumber listrik yang sama, jadi memindahkan server tidak membantu.' },
@@ -80,10 +80,10 @@ export const MISSIONS: Mission[] = [
         kind: 'tindakan',
         question: () => 'Generator sudah menyala. Apa langkah petugas jaga yang benar sekarang?',
         options: (b) => [
-          { text: 'Matikan semua server supaya listrik hemat.', feedback: 'Kurang tepat. Mematikan semua server memang menghemat listrik, tapi layanan ikut mati. Yang benar: biarkan UPS dan generator mengambil alih sambil memeriksa penyebabnya.' },
+          { text: 'Matikan semua server supaya listrik generator hemat dan bahan bakarnya bertahan lebih lama.', feedback: 'Kurang tepat. Mematikan semua server memang menghemat listrik, tapi layanan ikut mati. Yang benar: biarkan UPS dan generator mengambil alih sambil memeriksa penyebabnya.' },
           { text: 'Cabut UPS supaya listrik generator langsung ke server.', feedback: 'Kurang tepat. UPS tetap penting sebagai penyangga. Kalau generator tersendat, UPS yang menjaga server tetap hidup.' },
           { text: 'Buka pintu ruangan supaya udara segar masuk.', feedback: 'Kurang tepat. AC tetap menyala lewat generator. Membuka pintu justru memasukkan udara panas dan debu, dan melemahkan keamanan.' },
-          { text: `Biarkan UPS dan generator bekerja, pantau bahan bakar (cukup ±${b.fuelHours} jam) dan suhu, lalu cari tahu penyebab padam.`, correct: true, feedback: '' },
+          { text: `Biarkan cadangan bekerja, pantau bahan bakar (cukup ±${b.fuelHours} jam) dan suhu.`, correct: true, feedback: '' },
         ],
         hints: [
           'Tujuan petugas jaga adalah layanan tetap hidup.',
@@ -107,8 +107,8 @@ export const MISSIONS: Mission[] = [
         kind: 'prediksi',
         question: () => 'AC Ruangan 1 mati. Menurutmu apa yang terjadi kalau dibiarkan?',
         options: (b) => [
-          { text: 'Tidak ada apa-apa, AC Ruangan 2 cukup sendirian.', feedback: `Kurang tepat. Panas dari server sekitar ${fmt1(b.heatKw)} kW, sedangkan satu AC hanya sanggup ${fmt1(b.coolingCapacityKw)} kW. Suhu akan terus naik.` },
-          { text: 'Suhu udara yang masuk ke server naik terus, sampai server melambat atau mati sendiri.', correct: true, feedback: '' },
+          { text: 'Tidak ada apa-apa, AC Ruangan 2 cukup sendirian untuk mendinginkan seluruh ruangan.', feedback: `Kurang tepat. Panas dari server sekitar ${fmt1(b.heatKw)} kW, sedangkan satu AC hanya sanggup ${fmt1(b.coolingCapacityKw)} kW. Suhu akan terus naik.` },
+          { text: 'Suhu udara yang masuk ke server naik terus sampai server melambat atau mati.', correct: true, feedback: '' },
           { text: 'Semua server langsung mati detik itu juga.', feedback: 'Kurang tepat. Suhu naik perlahan, jadi masih ada beberapa menit untuk bertindak. Karena itulah peringatan dini penting.' },
           { text: 'Listrik gedung ikut padam.', feedback: 'Kurang tepat. AC dan listrik adalah sistem berbeda. Yang terganggu adalah pendinginan, bukan listrik.' },
         ],
@@ -125,7 +125,7 @@ export const MISSIONS: Mission[] = [
         options: () => [
           { text: 'Buka pintu dan jendela supaya udara luar masuk.', feedback: 'Kurang tepat. Udara luar panas, lembap, dan berdebu. Pintu terbuka juga melanggar keamanan ruangan.' },
           { text: 'Nyalakan AC cadangan (N+1) yang memang disiapkan untuk keadaan ini.', correct: true, feedback: '' },
-          { text: 'Matikan semua server supaya tidak panas.', feedback: 'Kurang tepat. Server memang jadi dingin, tapi semua layanan ikut mati. Pakai AC cadangan dulu.' },
+          { text: 'Matikan semua server supaya ruangan tidak panas lagi sampai AC selesai diperbaiki.', feedback: 'Kurang tepat. Server memang jadi dingin, tapi semua layanan ikut mati. Pakai AC cadangan dulu.' },
           { text: 'Pasang kipas angin di lorong.', feedback: 'Kurang tepat. Kipas angin hanya mengaduk udara panas dan tidak membuang panasnya keluar ruangan.' },
         ],
         hints: [
@@ -141,9 +141,9 @@ export const MISSIONS: Mission[] = [
         kind: 'tindakan',
         question: () => 'AC cadangan sudah menyala dan suhu mulai turun. Apa langkah berikutnya?',
         options: () => [
-          { text: 'Selesai, tidak perlu melakukan apa-apa lagi.', feedback: 'Kurang tepat. Ruangan aman sekarang, tapi tanpa cadangan. Kalau satu AC lagi rusak, suhu naik lagi.' },
+          { text: 'Selesai. Suhu sudah normal kembali, jadi tidak ada lagi yang perlu dilakukan.', feedback: 'Kurang tepat. Ruangan aman sekarang, tapi tanpa cadangan. Kalau satu AC lagi rusak, suhu naik lagi.' },
           { text: 'Matikan AC cadangan supaya hemat listrik.', feedback: 'Kurang tepat. Tanpa AC cadangan, panas kembali menumpuk karena satu AC tidak cukup.' },
-          { text: 'Panggil teknisi untuk memperbaiki AC Ruangan 1, karena sekarang tidak ada cadangan lagi.', correct: true, feedback: '' },
+          { text: 'Panggil teknisi untuk memperbaiki AC Ruangan 1 supaya cadangan siap lagi.', correct: true, feedback: '' },
           { text: 'Pindahkan semua server ke ruang NOC.', feedback: 'Kurang tepat. Ruang NOC bukan tempat server dan tidak punya pendingin khusus.' },
         ],
         hints: [
@@ -169,7 +169,7 @@ export const MISSIONS: Mission[] = [
         question: () => 'Bagaimana cara mengenali server yang bermasalah?',
         options: () => [
           { text: 'Sentuh semua server satu per satu untuk merasakan mana yang dingin.', feedback: 'Kurang tepat. Itu lambat dan berbahaya. Data center menyediakan lampu status dan dashboard untuk keperluan ini.' },
-          { text: 'Matikan rak satu per satu sampai aplikasinya normal.', feedback: 'Kurang tepat. Mematikan rak justru mematikan layanan lain yang sehat.' },
+          { text: 'Matikan rak satu per satu sampai aplikasinya kembali normal, lalu nyalakan lagi.', feedback: 'Kurang tepat. Mematikan rak justru mematikan layanan lain yang sehat.' },
           { text: 'Lihat lampu status merah di depan unit dan peringatan di dashboard.', correct: true, feedback: '' },
           { text: 'Tunggu sampai pengguna menelepon lagi.', feedback: 'Kurang tepat. Petugas jaga harus bertindak dari data, bukan menunggu keluhan berikutnya.' },
         ],
@@ -187,7 +187,7 @@ export const MISSIONS: Mission[] = [
         options: () => [
           { text: 'Seluruh data center ikut mati.', feedback: 'Kurang tepat. Hanya satu server yang mati. Rak dan server lain tetap menyala normal.' },
           { text: 'Semua data hilang selamanya.', feedback: 'Kurang tepat. Data disimpan di storage dan disalin ke tempat lain, bukan hanya di satu server.' },
-          { text: 'Tidak berdampak apa-apa, jadi biarkan saja.', feedback: 'Kurang tepat. Pengguna mungkin tidak merasakannya, tapi kalau server kembaran ikut mati, aplikasi berhenti. Server ini tetap harus diperbaiki.' },
+          { text: 'Tidak berdampak apa-apa bagi pengguna, jadi server itu biarkan saja dalam keadaan mati.', feedback: 'Kurang tepat. Pengguna mungkin tidak merasakannya, tapi kalau server kembaran ikut mati, aplikasi berhenti. Server ini tetap harus diperbaiki.' },
           { text: 'Aplikasi tetap jalan lewat server kembaran, tapi kini tanpa cadangan.', correct: true, feedback: '' },
         ],
         hints: [
@@ -201,10 +201,10 @@ export const MISSIONS: Mission[] = [
         kind: 'tindakan',
         question: () => 'Apa langkah pemeriksaan pertama yang benar?',
         options: () => [
-          { text: 'Periksa lampu catu daya, kabel listrik, dan kabel data server itu, lalu baca catatan kesalahannya (log).', correct: true, feedback: '' },
+          { text: 'Periksa kabel dan lampu server itu, lalu baca catatan kesalahannya (log).', correct: true, feedback: '' },
           { text: 'Cabut semua kabel di Rak B2 lalu pasang lagi.', feedback: 'Kurang tepat. Mencabut semua kabel ikut mematikan server lain yang sehat di rak yang sama.' },
           { text: 'Matikan seluruh Rak B2.', feedback: 'Kurang tepat. Itu mematikan belasan server sehat hanya karena satu yang bermasalah.' },
-          { text: 'Ganti semua server di ruangan dengan yang baru.', feedback: 'Kurang tepat. Mahal dan tidak perlu. Cari dulu penyebab di server yang bermasalah.' },
+          { text: 'Ganti semua server di ruangan dengan yang baru supaya masalah yang sama tidak terulang.', feedback: 'Kurang tepat. Mahal dan tidak perlu. Cari dulu penyebab di server yang bermasalah.' },
         ],
         hints: [
           'Fokus hanya pada satu server yang lampunya merah.',
@@ -228,7 +228,7 @@ export const MISSIONS: Mission[] = [
         kind: 'prediksi',
         question: () => 'Menurutmu rak mana yang kehilangan koneksi sepenuhnya?',
         options: () => [
-          { text: 'Semua rak di baris B.', feedback: 'Kurang tepat. Lihat lapisan Jaringan: Rak B1 sampai B3 punya kabel kedua (biru muda) ke Switch Utama 2, jadi mereka tetap tersambung.' },
+          { text: 'Semua rak di baris B, karena kabel yang putus menuju ke baris B.', feedback: 'Kurang tepat. Lihat lapisan Jaringan: Rak B1 sampai B3 punya kabel kedua (biru muda) ke Switch Utama 2, jadi mereka tetap tersambung.' },
           { text: 'Hanya Rak B4, karena hanya punya satu kabel ke Switch Utama 1.', correct: true, feedback: '' },
           { text: 'Semua rak di ruangan.', feedback: 'Kurang tepat. Baris A tidak memakai kabel yang putus, jadi tetap tersambung.' },
           { text: 'Tidak ada rak yang terganggu.', feedback: 'Kurang tepat. Rak B4 hanya punya satu kabel, dan kabel itulah yang putus.' },
@@ -246,7 +246,7 @@ export const MISSIONS: Mission[] = [
         question: () => 'Kenapa Rak B1 sampai B3 tetap tersambung?',
         options: () => [
           { text: 'Karena memakai internet nirkabel.', feedback: 'Kurang tepat. Rak di data center tersambung dengan kabel, bukan nirkabel.' },
-          { text: 'Karena letaknya lebih dekat ke pintu.', feedback: 'Kurang tepat. Jarak tidak berpengaruh. Yang menentukan adalah jumlah jalur kabel.' },
+          { text: 'Karena letaknya lebih dekat ke pintu dan ke Switch Utama 1 di ujung baris.', feedback: 'Kurang tepat. Jarak tidak berpengaruh. Yang menentukan adalah jumlah jalur kabel.' },
           { text: 'Karena mereka punya jalur cadangan: kabel kedua ke Switch Utama 2.', correct: true, feedback: '' },
           { text: 'Karena kabelnya lebih mahal.', feedback: 'Kurang tepat. Yang menyelamatkan adalah adanya jalur kedua, bukan harga kabel.' },
         ],
@@ -257,10 +257,10 @@ export const MISSIONS: Mission[] = [
         kind: 'tindakan',
         question: () => 'Apa perbaikan yang paling tepat?',
         options: () => [
-          { text: 'Matikan Switch Utama 2 supaya semua rak sama-sama terputus.', feedback: 'Kurang tepat. Itu justru memutus Rak B1 sampai B3 yang masih bekerja.' },
+          { text: 'Matikan Switch Utama 2 supaya semua rak sama-sama terputus dan mudah diperiksa bersama.', feedback: 'Kurang tepat. Itu justru memutus Rak B1 sampai B3 yang masih bekerja.' },
           { text: 'Pindahkan semua server Rak B4 ke lantai.', feedback: 'Kurang tepat. Server harus tetap di rak supaya aman, dingin, dan rapi.' },
           { text: 'Tunggu kabelnya tersambung sendiri.', feedback: 'Kurang tepat. Kabel putus harus diganti oleh petugas.' },
-          { text: 'Ganti kabel yang putus, lalu tambahkan kabel kedua untuk Rak B4 supaya punya cadangan.', correct: true, feedback: '' },
+          { text: 'Ganti kabel yang putus, lalu beri Rak B4 kabel kedua sebagai cadangan.', correct: true, feedback: '' },
         ],
         hints: ['Perbaiki penyebabnya dulu.', 'Lalu cegah agar kejadian yang sama tidak memutus Rak B4 lagi.', 'Rak B4 butuh jalur cadangan seperti rak lain.'],
         explain: () => 'Benar. Ganti kabel yang rusak, lalu beri Rak B4 jalur cadangan. Sekarang semua rak tahan terhadap satu kabel putus.',
@@ -288,8 +288,8 @@ export const MISSIONS: Mission[] = [
           return [
             { text: `Boleh, karena masih ada ${r.freeU}U kosong.`, feedback: `Kurang tepat. Unitnya memang muat (${r.usedU + NEW_SERVER.size} dari ${RACK_U}U), tapi daya rak akan menjadi ${fmt2(r.kw + NEW_SERVER.kw)} kW, melewati batas aman ${fmt1(RACK_POWER_LIMIT)} kW. Rak juga jadi lebih panas.` },
             { text: 'Boleh, asal servernya diletakkan di atas rak.', feedback: 'Kurang tepat. Perangkat di atas rak tidak terpasang aman, tidak mendapat udara dingin, dan menghalangi kabel.' },
-            { text: 'Jangan di Rak A3: unitnya muat, tapi dayanya akan melewati batas aman dan rak jadi terlalu panas.', correct: true, feedback: '' },
-            { text: 'Boleh, batas daya hanya saran.', feedback: 'Kurang tepat. Batas daya melindungi PDU dan pendingin. Melewatinya bisa memutus listrik satu rak.' },
+            { text: 'Jangan di Rak A3: unitnya muat, tapi dayanya melewati batas aman.', correct: true, feedback: '' },
+            { text: 'Boleh, karena batas daya rak hanya saran dan biasanya masih ada sisa sedikit.', feedback: 'Kurang tepat. Batas daya melindungi PDU dan pendingin. Melewatinya bisa memutus listrik satu rak.' },
           ]
         },
         hints: [
@@ -307,7 +307,7 @@ export const MISSIONS: Mission[] = [
           return [
             { text: 'Di lantai dekat AC supaya dingin.', feedback: 'Kurang tepat. Server harus terpasang di rak supaya aman, rapi, dan menerima udara dari lorong dingin.' },
             { text: `Rak B4, yang masih longgar: ${r.usedU} dari ${RACK_U}U terisi dan ${fmt2(r.kw)} kW.`, correct: true, feedback: '' },
-            { text: 'Di ruang NOC, di bawah meja operator.', feedback: 'Kurang tepat. Ruang NOC tidak punya pendingin, listrik cadangan, dan keamanan khusus server.' },
+            { text: 'Di ruang NOC, di bawah meja operator, supaya mudah dipantau petugas.', feedback: 'Kurang tepat. Ruang NOC tidak punya pendingin, listrik cadangan, dan keamanan khusus server.' },
             { text: 'Rak A3, ditumpuk di atas server lain.', feedback: 'Kurang tepat. Menumpuk server tanpa rel merusak aliran udara dan tetap menambah beban daya Rak A3.' },
           ]
         },
@@ -319,7 +319,7 @@ export const MISSIONS: Mission[] = [
         kind: 'tindakan',
         question: () => 'Selain unit U, apa lagi yang harus dicek sebelum menambah server?',
         options: () => [
-          { text: 'Hanya jumlah U kosong.', feedback: 'Kurang tepat. Ini jebakan yang sering terjadi: rak masih punya tempat, tapi listrik atau pendinginnya sudah habis.' },
+          { text: 'Hanya jumlah U kosong, karena itu yang menentukan muat atau tidaknya.', feedback: 'Kurang tepat. Ini jebakan yang sering terjadi: rak masih punya tempat, tapi listrik atau pendinginnya sudah habis.' },
           { text: 'Warna dan merek casing server.', feedback: 'Kurang tepat. Warna tidak berpengaruh pada kapasitas.' },
           { text: 'Daya rak dan PDU, kemampuan UPS, dan kemampuan pendingin.', correct: true, feedback: '' },
           { text: 'Jarak rak dari pintu masuk.', feedback: 'Kurang tepat. Jarak ke pintu tidak memengaruhi kapasitas rak.' },
