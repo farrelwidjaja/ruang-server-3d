@@ -59,13 +59,14 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
       detail,
       status,
       anchor: d.anchor,
-      priority: focus === d.id ? 10 : d.priority,
+      // label khusus lapisan yang sedang aktif didahulukan supaya tidak tergeser label lain
+      priority: focus === d.id ? 10 : d.layerOnly && d.layerOnly === layer ? 4 : d.priority,
       device: d.id,
       tone: d.kind === 'aisle-cold' ? 'cold' : d.kind === 'aisle-hot' ? 'hot' : undefined,
     })
   }
   // label tambahan per lapisan
-  const tag = (id: string, text: string, anchor: V3, tone: LabelEntry['tone'], short = text, icon?: string) => out.push({ id, text, short, anchor, priority: 2, tone, icon })
+  const tag = (id: string, text: string, anchor: V3, tone: LabelEntry['tone'], short = text, icon?: string) => out.push({ id, text, short, anchor, priority: 4, tone, icon })
   if (layer === 'power') {
     const p = sc.power
     tag('t-pln', p === 'normal' ? 'PLN: listrik masuk' : 'PLN: padam ✕', [8.6, 2.0, 2.6], p === 'normal' ? 'power' : 'off', 'PLN')
