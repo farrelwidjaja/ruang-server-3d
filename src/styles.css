@@ -463,3 +463,5 @@ button.ru:hover { border-color: var(--orange); }
 .tour-dot.is-done { background: var(--orange-2); opacity: 0.6; }
 .tour-dot.is-now { background: var(--orange); }
 .tour-dot:focus-visible { outline-offset: 1px; }
+/* keterangan denah kecil tidak tertutup tombol zoom */
+.minimap .plan-cap { padding-right: 128px; min-height: 44px; line-height: 1.3; }

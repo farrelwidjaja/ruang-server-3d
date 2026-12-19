@@ -82,7 +82,7 @@ export const DEVICES: Device[] = [
     id: 'ups', name: 'UPS', short: 'UPS', kind: 'ups',
     anchor: [4.3, 2.1, -4.9], plan: [4.3, -4.9, 1.1, 0.8], priority: 3,
     view: { pos: [3.2, 2.4, -2.2], target: [4.3, 1.0, -4.9] },
-    keywords: ['ups', 'uninterruptible power supply', 'cadangan listrik', 'baterai', 'batre'],
+    keywords: ['ups', 'uninterruptible power supply', 'cadangan listrik', 'power bank'],
     what: 'UPS (Uninterruptible Power Supply) adalah lemari pengatur listrik yang selalu tersambung di antara listrik dan server. Bersama lemari baterainya di sebelah kanan, UPS menjaga server tetap hidup saat listrik padam, tanpa jeda sedetik pun.',
     analogy: 'Seperti power bank raksasa yang selalu tersambung: begitu listrik rumah mati, power bank langsung mengambil alih.',
     ifBroken: 'Saat PLN padam, server langsung mati sebelum generator sempat menyala.',

@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { labelRuntime } from '../ui/LabelLayer.tsx'
+import { FADEABLE, ownerOf } from './framing.ts'
 
 type Rect = { x: number; y: number; w: number; h: number }
 
@@ -18,10 +19,13 @@ const MAX_DIST: Record<number, number> = { 1: 8.5, 2: 15, 3: Infinity }
  * disembunyikan sampai kamera mendekat. Label perangkat yang sedang dipilih selalu tampil.
  */
 export function LabelTracker() {
-  const { camera, size } = useThree()
+  const { camera, size, scene } = useThree()
   const v = useMemo(() => new THREE.Vector3(), [])
   const reserved = useRef<Rect[]>([])
   const frame = useRef(0)
+  const ray = useMemo(() => new THREE.Raycaster(), [])
+  const blockers = useRef<THREE.Mesh[]>([])
+  const hidden = useRef<Set<string>>(new Set())
 
   useFrame(() => {
     const rt = labelRuntime
@@ -34,6 +38,47 @@ export function LabelTracker() {
         const r = el.getBoundingClientRect()
         return { x: r.left - (host?.left ?? 0), y: r.top - (host?.top ?? 0), w: r.width, h: r.height }
       }).filter((r) => r.w > 0 && r.h > 0)
+    }
+    if (frame.current % 60 === 1) {
+      // benda padat yang bisa menutupi titik label (lapisan, lantai, dan kotak klik tidak dihitung)
+      const list: THREE.Mesh[] = []
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh || m.userData.noRay || m.userData.hitFor) return
+        let p: THREE.Object3D | null = m
+        while (p) { if (p.name === '__layers') return; p = p.parent }
+        list.push(m)
+      })
+      blockers.current = list
+    }
+    if (frame.current % 8 === 2) {
+      // label perangkat yang titiknya tertutup benda lain disembunyikan, supaya garis penunjuk
+      // tidak menunjuk ke benda yang salah (misalnya lorong di balik rak)
+      const next = new Set<string>()
+      const camPos = camera.getWorldPosition(new THREE.Vector3())
+      for (const e of rt.entries) {
+        if (!e.device || e.id === rt.focus) continue
+        const a = new THREE.Vector3(...e.anchor)
+        const dir = a.clone().sub(camPos)
+        const dist = dir.length()
+        if (dist < 0.3) continue
+        ray.set(camPos, dir.divideScalar(dist))
+        ray.far = dist - 0.25
+        for (const h of ray.intersectObjects(blockers.current, false)) {
+          const mesh = h.object as THREE.Mesh
+          const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.Material
+          if (!mat || !mat.visible || mat.colorWrite === false || mat.transparent || mat.opacity < 0.9) continue
+          let vis = true
+          for (let p: THREE.Object3D | null = mesh; p; p = p.parent) if (!p.visible) { vis = false; break }
+          if (!vis) continue
+          const owner = ownerOf(mesh)
+          // benda tipis atau hiasan (jalur kabel, kamera, manusia) tidak dihitung menutupi
+          if (owner === e.device || (owner && FADEABLE.has(owner))) continue
+          next.add(e.id)
+          break
+        }
+      }
+      hidden.current = next
     }
     // ukur sekali per perubahan isi
     if (rt.dirty) {
@@ -73,7 +118,7 @@ export function LabelTracker() {
       if (!el || !line || !dot) continue
       const isFocus = it.e.id === rt.focus
       const tooFar = !isFocus && it.dist > (MAX_DIST[it.e.priority] ?? Infinity)
-      if (!it.visible || !sz || tooFar) {
+      if (!it.visible || !sz || tooFar || hidden.current.has(it.e.id)) {
         el.style.transform = 'translate(-9999px,-9999px)'
         line.setAttribute('visibility', 'hidden')
         dot.setAttribute('visibility', 'hidden')
