@@ -90,7 +90,9 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     const h = VB.h / nk
     // saat tur, kartunya menutup bagian bawah, jadi perangkat ditaruh lebih ke atas
     const cy = d.plan[1] + (tourOn ? h * 0.22 : 0)
-    setView({ k: nk, x: d.plan[0] - w / 2 - VB.x, y: cy - h / 2 - VB.y })
+    // jangan geser melewati tepi denah, supaya tidak ada ruang kosong besar di samping perangkat
+    const clamp = (v: number, max: number) => Math.min(Math.max(v, 0), Math.max(0, max))
+    setView({ k: nk, x: clamp(d.plan[0] - w / 2 - VB.x, VB.w - w), y: clamp(cy - h / 2 - VB.y, VB.h - h) })
   }, [focus, mode, tourOn, narrow])
 
   const k = view.k
