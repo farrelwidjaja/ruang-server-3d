@@ -71,6 +71,8 @@ for (const need of ['data center', 'rak', 'u (unit', 'server', 'switch', 'storag
   ok(terms.some((t) => t.startsWith(need)), `glosarium punya ${need}`)
 }
 ok(QUIZ.length >= 10 && QUIZ.every((q) => q.answer >= 0 && q.answer < q.options.length), 'kuis >= 10 soal valid')
+ok(QUIZ.every((q) => q.options.some((o, i) => i !== q.answer && o.length >= q.options[q.answer].length)), 'kuis: jawaban benar bukan yang terpanjang')
+ok(new Set(QUIZ.map((q) => q.answer)).size === 4, 'kuis: posisi jawaban benar tersebar di A sampai D')
 ok(MISSIONS.length >= 5, '5 misi')
 for (const m of MISSIONS) {
   ok(DEVICE_MAP[m.focus], `misi ${m.id}: fokus valid`)
