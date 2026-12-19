@@ -118,8 +118,10 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const zoomBy = (f: number) => setView((v) => {
     const nk = Math.min(5, Math.max(1, v.k * f))
     if (nk === 1) return homeView()
-    const cx = v.x + VB.w / v.k / 2
-    const cy = v.y + VB.h / v.k / 2
+    // dari tampilan seluruh denah, perbesar ke tengah ruangan (bukan ke halaman kosong di timur)
+    const home = v.k <= 1.001
+    const cx = home ? (ROOM.minX + ROOM.maxX) / 2 - VB.x : v.x + VB.w / v.k / 2
+    const cy = home ? (ROOM.minZ + ROOM.maxZ) / 2 - VB.y : v.y + VB.h / v.k / 2
     return clampView({ k: nk, x: cx - VB.w / nk / 2, y: cy - VB.h / nk / 2 })
   })
   const toWorld = (dx: number, dy: number) => {
@@ -160,11 +162,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const visH = size.h / Math.max(1, pxPerUnit)
   const cxView = VB.x + view.x + VB.w / k / 2
   const cyView = VB.y + view.y + VB.h / k / 2
-  const camScale = Math.max(1, fs * 2.2)
+  // ukuran penanda kamera tetap di layar, berapa pun zoomnya
+  const camScale = fs * 2.2
   visRef.current = { x0: cxView - visW / 2, x1: cxView + visW / 2, y0: cyView - visH / 2, y1: cyView + visH / 2, m: camScale * 2.5 }
   const clampY = (y: number, h: number) => Math.min(cyView + visH / 2 - h / 2 - fs * 0.3, Math.max(cyView - visH / 2 + h / 2 + fs * 0.3, y))
   const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
-  const smallRacks = 0.6 * pxPerUnit < 24
+  const smallRacks = 0.6 * pxPerUnit < 28
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = activeDevices(sc).filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
@@ -208,8 +211,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       const nm = inside ? d.name.replace('Rak ', '') : d.short
       const text = off === 1 ? `${nm} →` : off === -1 ? `← ${nm}` : nm
       const mark = st === 'gangguan' ? ' ✕' : st === 'peringatan' ? ' ▲' : ''
-      const sub = rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined
       const f = inside ? fs * 0.85 : fs
+      const subText = rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined
+      // di dalam kotak rak, angka hanya ditulis bila muat utuh di lebar rak
+      const sub = subText && inside && subText.length * f * 0.72 * 0.6 > w - f * 0.3 ? undefined : subText
+      if (inside && (nm.length + mark.length) * f * 0.6 > w - f * 0.2) continue
       const sz = sizeOf(text + mark, sub, f, inside)
       const y = inside || d.kind.startsWith('aisle') ? z
         : d.kind === 'rack' ? (z < 0 ? z - h / 2 - sz.h / 2 - fs * 0.2 : z + h / 2 + sz.h / 2 + fs * 0.2)
@@ -258,8 +264,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         <line x1={ROOM.maxX} y1={-4.4} x2={ROOM.maxX} y2={-0.4} stroke="#7cb4e6" strokeWidth={0.18} />
         {(() => {
           // satu baris utuh di halaman luar, selalu di dalam bingkai
+          // hanya digambar bila halaman luar memang terlihat, supaya tulisannya tidak pindah ke dalam ruangan
           const w = 11 * fs * 0.6
-          return <text x={clampX(9.9, w)} y={clampY(5.2, fs * 1.2)} fontSize={fs} className="plan-area" dominantBaseline="central">Luar gedung</text>
+          const right = cxView + visW / 2
+          if (right - ROOM.maxX < w + fs) return null
+          const x = Math.min(right - w / 2 - fs * 0.3, Math.max(ROOM.maxX + w / 2 + fs * 0.3, 9.9))
+          return <text x={x} y={clampY(5.2, fs * 1.2)} fontSize={fs} className="plan-area" textAnchor="middle" dominantBaseline="central">Luar gedung</text>
         })()}
 
         {/* lapisan sederhana di denah */}
