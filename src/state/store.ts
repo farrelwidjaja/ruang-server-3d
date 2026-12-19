@@ -1,0 +1,190 @@
+import { create } from 'zustand'
+import { BASE_SCENARIO, building, heatTarget, type Building, type Scenario, type Live } from '../sim/model.ts'
+import { load, save } from '../lib/persist.ts'
+import { DEVICE_MAP, type V3 } from '../data/devices.ts'
+
+export type Layer = 'none' | 'power' | 'cooling' | 'network' | 'security' | 'heat'
+export type PanelId = 'none' | 'device' | 'dashboard' | 'missions' | 'learn' | 'sandbox' | 'list' | 'legend' | 'settings' | 'search'
+export type Quality = 'auto' | 'rendah' | 'sedang' | 'tinggi'
+export type CamMode = 'orbit' | 'walk'
+
+export interface FlyRequest { pos: V3; target: V3; nonce: number; instant?: boolean }
+
+export interface MissionProgress { done: boolean; best: number; attempts: number }
+
+interface HistoryPoint { t: number; temp: number; power: number }
+
+interface State {
+  // tampilan
+  selected: string | null
+  selectedUnit: string | null
+  panel: PanelId
+  layer: Layer
+  camMode: CamMode
+  fly: FlyRequest | null
+  zoomNonce: { dir: 1 | -1; nonce: number } | null
+  reducedMotion: boolean
+  systemReducedMotion: boolean
+  quality: Quality
+  autoLevel: 'rendah' | 'sedang' | 'tinggi'
+  sound: boolean
+  mapOpen: boolean
+  webgl: boolean
+  learnTab: 'konsep' | 'glosarium' | 'kuis'
+  tour: { active: boolean; step: number; finished: boolean }
+  welcome: boolean
+  /** Perangkat yang disorot tur atau misi. */
+  highlight: string | null
+  toast: string | null
+  // simulasi
+  scenario: Scenario
+  live: Live
+  b: Building
+  history: HistoryPoint[]
+  // misi
+  activeMission: string | null
+  missionRun: number
+  progress: Record<string, MissionProgress>
+  // aksi
+  select: (id: string | null, opts?: { fly?: boolean; panel?: boolean }) => void
+  selectUnit: (id: string | null) => void
+  setPanel: (p: PanelId) => void
+  togglePanel: (p: PanelId) => void
+  setLayer: (l: Layer) => void
+  flyTo: (pos: V3, target: V3, instant?: boolean) => void
+  zoom: (dir: 1 | -1) => void
+  setCamMode: (m: CamMode) => void
+  setReducedMotion: (v: boolean) => void
+  setSystemReducedMotion: (v: boolean) => void
+  setQuality: (q: Quality) => void
+  setAutoLevel: (q: 'rendah' | 'sedang' | 'tinggi') => void
+  setSound: (v: boolean) => void
+  setMapOpen: (v: boolean) => void
+  setWebgl: (v: boolean) => void
+  setLearnTab: (t: State['learnTab']) => void
+  setTour: (t: Partial<State['tour']>) => void
+  setWelcome: (v: boolean) => void
+  setHighlight: (id: string | null) => void
+  showToast: (s: string | null) => void
+  patchScenario: (p: Partial<Scenario>) => void
+  resetScenario: () => void
+  setBattery: (pct: number) => void
+  tick: (dt: number) => void
+  setActiveMission: (id: string | null) => void
+  recordMission: (id: string, score: number) => void
+  resetProgress: () => void
+}
+
+const PROGRESS_KEY = 'ruang-server-3d:progres-misi'
+const SETTINGS_KEY = 'ruang-server-3d:pengaturan'
+
+const settings = load<{ reducedMotion?: boolean; quality?: Quality; mapOpen?: boolean }>(SETTINGS_KEY, {})
+const initialLive: Live = { t: 0, heatOffset: 0, batteryPct: 100 }
+const HISTORY_STEP = 5
+const initialHistory = Array.from({ length: 36 }, (_, i) => {
+  const t = (i - 35) * HISTORY_STEP
+  const b = building(BASE_SCENARIO, { ...initialLive, t })
+  return { t, temp: b.roomTemp, power: b.totalKw }
+})
+
+function persistSettings(s: Pick<State, 'reducedMotion' | 'quality' | 'mapOpen'>) {
+  save(SETTINGS_KEY, { reducedMotion: s.reducedMotion, quality: s.quality, mapOpen: s.mapOpen })
+}
+
+export const useStore = create<State>((set, get) => ({
+  selected: null,
+  selectedUnit: null,
+  panel: 'none',
+  layer: 'none',
+  camMode: 'orbit',
+  fly: null,
+  zoomNonce: null,
+  reducedMotion: settings.reducedMotion ?? false,
+  systemReducedMotion: false,
+  quality: settings.quality ?? 'auto',
+  autoLevel: 'sedang',
+  sound: false,
+  mapOpen: settings.mapOpen ?? true,
+  webgl: true,
+  learnTab: 'konsep',
+  tour: { active: false, step: 0, finished: false },
+  welcome: true,
+  highlight: null,
+  toast: null,
+  scenario: BASE_SCENARIO,
+  live: initialLive,
+  b: building(BASE_SCENARIO, initialLive),
+  history: initialHistory,
+  activeMission: null,
+  missionRun: 0,
+  progress: load<Record<string, MissionProgress>>(PROGRESS_KEY, {}),
+
+  select: (id, opts = {}) => {
+    const { fly = true, panel = true } = opts
+    set({ selected: id, selectedUnit: null, ...(panel ? { panel: id ? 'device' : get().panel === 'device' ? 'none' : get().panel } : {}) })
+    if (id && fly) {
+      const d = DEVICE_MAP[id]
+      if (d) get().flyTo(d.view.pos, d.view.target)
+    }
+  },
+  selectUnit: (id) => set({ selectedUnit: id }),
+  setPanel: (p) => set({ panel: p }),
+  togglePanel: (p) => set({ panel: get().panel === p ? 'none' : p }),
+  setLayer: (l) => set({ layer: l }),
+  flyTo: (pos, target, instant) => set({ fly: { pos, target, nonce: Math.random(), instant }, camMode: 'orbit' }),
+  zoom: (dir) => set({ zoomNonce: { dir, nonce: Math.random() } }),
+  setCamMode: (m) => set({ camMode: m }),
+  setReducedMotion: (v) => { set({ reducedMotion: v }); persistSettings(get()) },
+  setSystemReducedMotion: (v) => set({ systemReducedMotion: v }),
+  setQuality: (q) => { set({ quality: q }); persistSettings(get()) },
+  setAutoLevel: (q) => set({ autoLevel: q }),
+  setSound: (v) => set({ sound: v }),
+  setMapOpen: (v) => { set({ mapOpen: v }); persistSettings(get()) },
+  setWebgl: (v) => set({ webgl: v }),
+  setLearnTab: (t) => set({ learnTab: t }),
+  setTour: (t) => set({ tour: { ...get().tour, ...t } }),
+  setWelcome: (v) => set({ welcome: v }),
+  setHighlight: (id) => set({ highlight: id }),
+  showToast: (s) => set({ toast: s }),
+  patchScenario: (p) => {
+    const scenario = { ...get().scenario, ...p }
+    set({ scenario, b: building(scenario, get().live) })
+  },
+  resetScenario: () => {
+    const live = { ...get().live, heatOffset: 0, batteryPct: 100 }
+    set({ scenario: BASE_SCENARIO, live, b: building(BASE_SCENARIO, live) })
+  },
+  setBattery: (pct) => {
+    const live = { ...get().live, batteryPct: pct }
+    set({ live, b: building(get().scenario, live) })
+  },
+  tick: (dt) => {
+    const { scenario, live, history } = get()
+    const target = heatTarget(scenario)
+    const step = 0.45 * (dt / 2)
+    let heatOffset = live.heatOffset
+    if (heatOffset < target) heatOffset = Math.min(target, heatOffset + step)
+    else if (heatOffset > target) heatOffset = Math.max(target, heatOffset - step * 1.6)
+    let batteryPct = live.batteryPct
+    if (scenario.power === 'pln-padam') batteryPct = Math.max(5, batteryPct - 1.2 * (dt / 2))
+    else if (batteryPct < 100) batteryPct = Math.min(100, batteryPct + 0.6 * (dt / 2))
+    const nl: Live = { t: live.t + dt, heatOffset, batteryPct }
+    const b = building(scenario, nl)
+    const lastT = history[history.length - 1]?.t ?? -99
+    const h = nl.t - lastT >= HISTORY_STEP ? [...history, { t: nl.t, temp: b.roomTemp, power: b.totalKw }].slice(-36) : history
+    set({ live: nl, b, history: h })
+  },
+  setActiveMission: (id) => set({ activeMission: id, missionRun: get().missionRun + 1 }),
+  recordMission: (id, score) => {
+    const prev = get().progress[id]
+    const progress = { ...get().progress, [id]: { done: true, best: Math.max(prev?.best ?? 0, score), attempts: (prev?.attempts ?? 0) + 1 } }
+    set({ progress })
+    save(PROGRESS_KEY, progress)
+  },
+  resetProgress: () => { set({ progress: {} }); save(PROGRESS_KEY, {}) },
+}))
+
+export const isReduced = () => {
+  const s = useStore.getState()
+  return s.reducedMotion || s.systemReducedMotion
+}

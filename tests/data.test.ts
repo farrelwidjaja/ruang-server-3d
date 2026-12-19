@@ -1,0 +1,88 @@
+// Uji data dan angka: dijalankan dengan `npm test` (Node, tanpa browser).
+import { RACKS, UNIT_TYPES, RACK_U } from '../src/data/racks.ts'
+import { DEVICES, DEVICE_MAP } from '../src/data/devices.ts'
+import { building, BASE_SCENARIO, heatTarget, r1 } from '../src/sim/model.ts'
+import { searchDevices } from '../src/lib/search.ts'
+import { MISSIONS } from '../src/data/missions.ts'
+import { TOUR, CONCEPTS, GLOSSARY, QUIZ } from '../src/data/learn.ts'
+
+let pass = 0
+let fail = 0
+function ok(cond: unknown, name: string) {
+  if (cond) pass++
+  else { fail++; console.error('GAGAL:', name) }
+}
+
+const live = { t: 0, heatOffset: 0, batteryPct: 100 }
+const b = building(BASE_SCENARIO, live)
+
+// rak: 8 rak, 42U, unit tidak bertumpuk
+ok(RACKS.length === 8, '8 rak')
+for (const r of RACKS) {
+  const used = new Set<number>()
+  let overlap = false
+  for (const u of r.units) for (let k = 0; k < UNIT_TYPES[u.type].size; k++) {
+    const pos = u.bottom + k
+    if (used.has(pos) || pos < 1 || pos > RACK_U) overlap = true
+    used.add(pos)
+  }
+  ok(!overlap, `${r.name}: unit tidak bertumpuk`)
+  ok(b.racks[r.id].usedU === used.size, `${r.name}: jumlah U cocok`)
+}
+// total daya
+const sumRacks = r1(RACKS.reduce((s, r) => s + b.racks[r.id].kw, 0))
+ok(sumRacks === b.itKw, `total daya rak ${sumRacks} = daya server ${b.itKw}`)
+ok(r1(b.itKw + b.coolingKw + b.supportKw) === b.totalKw, 'server + pendingin + pendukung = total gedung')
+ok(Math.abs(b.pue - b.totalKw / b.itKw) < 0.006, `PUE ${b.pue} dihitung dari angka tampil`)
+ok(b.pue > 1.3 && b.pue < 1.8, 'PUE wajar')
+ok(b.racks['rak-a3'].usedU === 40 && b.racks['rak-a3'].kw === 7.85, 'Rak A3 hampir penuh: 40U, 7,85 kW')
+ok(b.racks['rak-b4'].usedU === 12, 'Rak B4 longgar')
+ok(b.activeCracs.length === 2 && b.heatKw < b.coolingCapacityKw, 'dua AC cukup')
+ok(heatTarget({ ...BASE_SCENARIO, failedCrac: 'ac-1' }) > 5, 'AC rusak membuat suhu naik')
+ok(heatTarget({ ...BASE_SCENARIO, failedCrac: 'ac-1', standbyOn: true }) === 0, 'AC cadangan memulihkan')
+const net = building({ ...BASE_SCENARIO, netCut: true }, live)
+ok(net.racks['rak-b4'].status === 'gangguan' && net.racks['rak-b3'].status === 'peringatan' && net.racks['rak-a2'].status === 'normal', 'kabel putus: B4 gangguan, B3 cadangan')
+const down = building({ ...BASE_SCENARIO, serverDown: true }, live)
+ok(down.racks['rak-b2'].kw === r1(b.racks['rak-b2'].kw - UNIT_TYPES.srv2.kw), 'server mati tidak memakai daya')
+ok(RACKS.find((r) => r.id === 'rak-b2')!.units.some((u) => u.name === 'Server Aplikasi B2 03'), 'server misi 3 ada')
+
+// pencarian
+const top = (q: string) => searchDevices(q)[0]?.device.id
+ok(top('ups') === 'ups', 'cari ups')
+ok(top('generatr') === 'generator', 'cari generatr (typo)')
+ok(top('rak a2') === 'rak-a2', 'cari rak a2')
+ok(top('raka2') === 'rak-a2', 'cari raka2')
+ok(searchDevices('ac').every((h) => h.device.kind === 'crac'), 'cari ac hanya AC')
+ok(searchDevices('ac').length === 3, 'cari ac menemukan 3 AC')
+ok(top('genset') === 'generator', 'cari genset')
+ok(top('pdu') === 'pdu', 'cari pdu')
+ok(top('cctv') !== undefined && DEVICE_MAP[top('cctv')!].kind === 'cctv', 'cari cctv')
+ok(searchDevices('xyzzy').length === 0, 'cari kata asal tidak menemukan apa-apa')
+ok(searchDevices('kulkas').length === 0, 'cari kulkas tidak menemukan apa-apa')
+ok(top('pemadm') === 'fire', 'cari pemadm (typo)')
+ok(top('swich utama') !== undefined && DEVICE_MAP[top('swich utama')!].kind === 'core', 'cari swich utama (typo)')
+
+// materi
+ok(TOUR.length >= 10 && TOUR.length <= 12, 'tur 10 sampai 12 langkah')
+ok(TOUR.every((s) => s.target === null || DEVICE_MAP[s.target]), 'target tur valid')
+ok(CONCEPTS.length >= 7 && CONCEPTS.every((c) => DEVICE_MAP[c.target]), 'kartu konsep >= 7 dengan target valid')
+const terms = GLOSSARY.map(([t]) => t.toLowerCase())
+for (const need of ['data center', 'rak', 'u (unit', 'server', 'switch', 'storage', 'ups', 'pdu', 'crac', 'generator', 'noc', 'redundansi', 'n+1', 'pue', 'uptime', 'heatmap']) {
+  ok(terms.some((t) => t.startsWith(need)), `glosarium punya ${need}`)
+}
+ok(QUIZ.length >= 10 && QUIZ.every((q) => q.answer >= 0 && q.answer < q.options.length), 'kuis >= 10 soal valid')
+ok(MISSIONS.length >= 5, '5 misi')
+for (const m of MISSIONS) {
+  ok(DEVICE_MAP[m.focus], `misi ${m.id}: fokus valid`)
+  const sb = building({ ...BASE_SCENARIO, ...m.setup }, live)
+  for (const [i, st] of m.steps.entries()) {
+    const opts = st.options(sb)
+    ok(opts.filter((o) => o.correct).length === 1, `misi ${m.id} langkah ${i + 1}: tepat satu jawaban benar`)
+    ok(opts.filter((o) => !o.correct).every((o) => o.feedback.length > 20), `misi ${m.id} langkah ${i + 1}: umpan balik salah`)
+    ok(st.hints.length >= 3, `misi ${m.id} langkah ${i + 1}: 3 petunjuk`)
+  }
+}
+ok(DEVICES.every((d) => d.what && d.analogy && d.ifBroken), 'semua perangkat punya penjelasan')
+
+console.log(`\n${pass} lulus, ${fail} gagal`)
+if (fail) process.exit(1)

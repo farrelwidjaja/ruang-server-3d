@@ -1,0 +1,245 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStore } from '../state/store.ts'
+import { DEVICES, type Device } from '../data/devices.ts'
+import { ROOM, RACKS, rackPosition } from '../data/racks.ts'
+import { heatGrid, heatColor, GRID_W, GRID_H, CELL } from '../sim/heat.ts'
+import { deviceStatus } from './labels.ts'
+import { camRuntime } from '../three/walk.ts'
+import { Icon } from './icons.tsx'
+import { fmt2 } from '../sim/model.ts'
+
+const VB = { x: -7.8, y: -6.3, w: 20.6, h: 12.6 }
+
+const FILL: Partial<Record<Device['kind'], string>> = {
+  rack: '#1f2329', crac: '#e5e7eb', ups: '#30363e', ats: '#facc15', generator: '#e0a422', noc: '#dbeafe',
+  door: '#6b7280', fire: '#dc2626', cctv: '#f1f5f9', tray: '#facc15', 'aisle-cold': '#bfdbfe', 'aisle-hot': '#fed7aa', person: '#ff7a1a',
+}
+
+const HIDDEN_IN_PLAN = new Set(['smoke', 'pdu', 'switch-1', 'switch-2', 'tray'])
+
+export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
+  const selected = useStore((s) => s.selected)
+  const highlight = useStore((s) => s.highlight)
+  const layer = useStore((s) => s.layer)
+  const b = useStore((s) => s.b)
+  const sc = useStore((s) => s.scenario)
+  const webgl = useStore((s) => s.webgl)
+  const focus = selected ?? highlight
+  const [view, setView] = useState({ k: 1, x: 0, y: 0 })
+  const svg = useRef<SVGSVGElement>(null)
+  const camG = useRef<SVGGElement>(null)
+  const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null)
+
+  // posisi kamera di denah, diperbarui pelan supaya hemat
+  useEffect(() => {
+    if (!webgl) return
+    let raf = 0
+    let last = 0
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop)
+      if (t - last < 120 || !camG.current) return
+      last = t
+      const x = Math.max(VB.x + 0.3, Math.min(VB.x + VB.w - 0.3, camRuntime.x))
+      const z = Math.max(VB.y + 0.3, Math.min(VB.y + VB.h - 0.3, camRuntime.z))
+      camG.current.setAttribute('transform', `translate(${x} ${z}) rotate(${(-camRuntime.yaw * 180) / Math.PI + 180})`)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [webgl])
+
+  const heatUrl = useMemo(() => {
+    if (layer !== 'heat') return null
+    const c = document.createElement('canvas')
+    c.width = GRID_W
+    c.height = GRID_H
+    const ctx = c.getContext('2d')!
+    const g = heatGrid(b, sc)
+    const img = ctx.createImageData(GRID_W, GRID_H)
+    for (let k = 0; k < g.length; k++) {
+      const [r, gg, bb] = heatColor(g[k])
+      img.data.set([r, gg, bb, 230], k * 4)
+    }
+    ctx.putImageData(img, 0, 0)
+    return c.toDataURL()
+  }, [layer, b, sc])
+
+  const k = view.k
+  const vb = `${VB.x + view.x} ${VB.y + view.y} ${VB.w / k} ${VB.h / k}`
+  const zoomBy = (f: number) => setView((v) => {
+    const nk = Math.min(5, Math.max(1, v.k * f))
+    // jaga titik tengah tetap di tengah
+    const cx = v.x + VB.w / v.k / 2
+    const cy = v.y + VB.h / v.k / 2
+    return { k: nk, x: cx - VB.w / nk / 2, y: cy - VB.h / nk / 2 }
+  })
+  const toWorld = (dx: number, dy: number) => {
+    const r = svg.current?.getBoundingClientRect()
+    if (!r) return [0, 0]
+    const s = Math.max((VB.w / k) / r.width, (VB.h / k) / r.height)
+    return [dx * s, dy * s]
+  }
+
+  const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId } }
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!d.moved && Math.hypot(dx, dy) < 5) return
+    if (!d.moved) svg.current?.setPointerCapture(e.pointerId)
+    d.moved = true
+    const [wx, wy] = toWorld(dx, dy)
+    d.x = e.clientX
+    d.y = e.clientY
+    setView((v) => ({ ...v, x: v.x - wx, y: v.y - wy }))
+  }
+  const onUp = () => { setTimeout(() => { drag.current = null }, 0) }
+  const onWheel = (e: React.WheelEvent) => { if (mode === 'full' || e.ctrlKey) zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2) }
+
+  const pick = (id: string) => {
+    if (drag.current?.moved) return
+    if (useStore.getState().tour.active) return
+    useStore.getState().select(id)
+  }
+
+  // ukuran huruf tetap di layar walau denah diperbesar
+  const fs = (mode === 'mini' ? 0.34 : 0.3) / Math.sqrt(k)
+  const devices = DEVICES.filter((d) => !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind) && !(mode === 'mini' && d.kind === 'person'))
+
+  return (
+    <div className={`plan plan-${mode}`}>
+      <svg
+        ref={svg}
+        viewBox={vb}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Denah ruangan dari atas. Pilih perangkat lewat daftar perangkat untuk keterangan lengkap."
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onWheel={onWheel}
+      >
+        {/* halaman luar dan lantai */}
+        <rect x={VB.x - 10} y={VB.y - 10} width={VB.w + 20} height={VB.h + 20} fill="#c9d1c6" />
+        <rect x={7.2} y={-4.6} width={4.4} height={8.4} fill="#d6d8db" />
+        <rect x={ROOM.minX} y={ROOM.minZ} width={ROOM.maxX - ROOM.minX} height={ROOM.maxZ - ROOM.minZ} fill="#eef0f3" stroke="#4b5563" strokeWidth={0.12} />
+        {heatUrl && <image href={heatUrl} x={ROOM.minX} y={ROOM.minZ} width={GRID_W * CELL} height={GRID_H * CELL} preserveAspectRatio="none" opacity={0.9} />}
+        {/* jendela di dinding timur */}
+        <line x1={ROOM.maxX} y1={-4.4} x2={ROOM.maxX} y2={-0.4} stroke="#7cb4e6" strokeWidth={0.18} />
+        <text x={9.4} y={-5.0} fontSize={fs} className="plan-area">Area luar gedung</text>
+
+        {/* lapisan sederhana di denah */}
+        {layer === 'power' && <PowerPlan phase={sc.power} />}
+        {layer === 'cooling' && <CoolingPlan />}
+        {layer === 'network' && <NetworkPlan cut={sc.netCut} />}
+        {layer === 'security' && <SecurityPlan />}
+
+        {devices.map((d) => {
+          const [x, z, w, h] = d.plan
+          const st = deviceStatus(d.id, b, sc)
+          const isFocus = focus === d.id
+          const rs = b.racks[d.id]
+          const label = d.kind === 'rack' ? d.short : mode === 'mini' ? d.short : d.short
+          return (
+            <g key={d.id} className={`plan-dev ${isFocus ? 'is-focus' : ''}`} onClick={() => pick(d.id)}>
+              <rect
+                x={x - w / 2}
+                y={z - h / 2}
+                width={w}
+                height={h}
+                rx={0.05}
+                fill={FILL[d.kind] ?? '#9ca3af'}
+                stroke={isFocus ? '#ff7a1a' : st === 'gangguan' ? '#dc2626' : st === 'peringatan' ? '#d97706' : '#374151'}
+                strokeWidth={isFocus ? 0.12 : st !== 'normal' ? 0.09 : 0.04}
+                opacity={d.kind.startsWith('aisle') ? (layer === 'heat' ? 0 : 0.85) : 1}
+              />
+              {/* label menempel pada kotaknya: digambar di koordinat yang sama */}
+              <PlanLabel
+                x={x}
+                y={d.kind === 'rack' || d.kind.startsWith('aisle') ? z : z - h / 2 - fs * 0.9}
+                text={label}
+                sub={mode === 'full' && rs ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined}
+                status={st}
+                fs={d.kind === 'rack' ? fs * 0.85 : fs}
+                inside={d.kind === 'rack'}
+                focus={isFocus}
+              />
+            </g>
+          )
+        })}
+        {webgl && (
+          <g ref={camG} className="plan-cam" aria-hidden="true">
+            <path d="M0 0 L-0.9 -1.6 L0.9 -1.6 Z" fill="#ff7a1a" opacity={0.35} transform="scale(1.4)" />
+            <circle r={0.28} fill="#ff7a1a" stroke="#111" strokeWidth={0.06} />
+          </g>
+        )}
+      </svg>
+      <div className="plan-tools" data-reserve>
+        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah"><Icon name="plus" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1 / 1.4)} aria-label="Perkecil denah"><Icon name="minus" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
+      </div>
+    </div>
+  )
+}
+
+function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
+  const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
+  const w = (text.length + mark.length) * fs * 0.62 + fs * 0.8
+  const h = fs * 1.5
+  return (
+    <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">
+      {!inside && <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={fs * 0.3} fill={focus ? '#ff7a1a' : '#ffffff'} stroke="#111827" strokeWidth={fs * 0.08} />}
+      <text textAnchor="middle" dominantBaseline="central" fontSize={fs} fill={inside ? '#ffffff' : '#111827'} fontWeight={700}>
+        {text}{mark}
+      </text>
+      {sub && <text textAnchor="middle" y={inside ? fs * 1.2 : h} fontSize={fs * 0.7} fill={inside ? '#e5e7eb' : '#374151'} dominantBaseline="central">{sub}</text>}
+    </g>
+  )
+}
+
+function PowerPlan({ phase }: { phase: string }) {
+  const on = '#d99a00'
+  const off = '#9ca3af'
+  const racks = RACKS.map((r) => rackPosition(r))
+  return (
+    <g fill="none" strokeWidth={0.12} strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="8.2,2.6 7.6,2.6 7.6,-2.2 6.7,-2.2" stroke={phase === 'normal' ? on : off} strokeDasharray={phase === 'normal' ? undefined : '0.3 0.2'} />
+      <polyline points="8.9,-2.4 7.6,-2.4 7.6,-2.25 6.7,-2.2" stroke={phase === 'generator' ? on : off} strokeDasharray={phase === 'generator' ? undefined : '0.3 0.2'} />
+      <polyline points="6.7,-2.2 6.3,-2.2 6.3,-3.9 4.3,-3.9 4.3,-4.45" stroke={phase === 'pln-padam' ? off : on} />
+      <polyline points="4.3,-4.4 1,-3 -2.9,-3" stroke={phase === 'pln-padam' ? '#16a34a' : on} />
+      <polyline points="1,-3 1,3 -2.9,3" stroke={phase === 'pln-padam' ? '#16a34a' : on} />
+      {racks.map(([x, , z], i) => <line key={i} x1={x} y1={Math.sign(z) * 3} x2={x} y2={Math.sign(z) * 1.7} stroke={phase === 'pln-padam' ? '#16a34a' : on} />)}
+    </g>
+  )
+}
+
+function CoolingPlan() {
+  return (
+    <g fill="none" strokeWidth={0.12} strokeLinecap="round">
+      {[-3.6, -1.2, 1.2].map((z, i) => <polyline key={z} points={`-6,${z} -3.4,${(i - 1) * 0.25} 0.3,${(i - 1) * 0.25}`} stroke="#2f8cff" />)}
+      <polyline points="0.3,-2.6 -6.1,-2.6 -6.45,-3.6" stroke="#f2541b" />
+      <polyline points="0.3,2.6 -5.9,2.6 -6.45,0" stroke="#f2541b" />
+    </g>
+  )
+}
+
+function NetworkPlan({ cut }: { cut: boolean }) {
+  return (
+    <g fill="none" strokeWidth={0.08}>
+      <line x1={-2.95} y1={-1.15} x2={-2.95} y2={1.15} stroke={cut ? '#dc2626' : '#f2c230'} strokeDasharray={cut ? '0.25 0.15' : undefined} />
+      <line x1={-2.6} y1={-1.15} x2={0.3} y2={-1.15} stroke="#f2c230" />
+      <line x1={-2.6} y1={1.15} x2={0.3} y2={1.15} stroke="#22d3ee" />
+    </g>
+  )
+}
+
+function SecurityPlan() {
+  return (
+    <g opacity={0.35}>
+      <path d="M-6.75,-5.25 L-1,-3.5 L-4.6,1.2 Z" fill="#ff8a2a" />
+      <path d="M6.75,5.25 L1,3.4 L4.4,-1.4 Z" fill="#ff8a2a" />
+    </g>
+  )
+}

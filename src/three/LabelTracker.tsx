@@ -1,0 +1,117 @@
+import { useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { labelRuntime } from '../ui/LabelLayer.tsx'
+
+type Rect = { x: number; y: number; w: number; h: number }
+
+const overlaps = (a: Rect, b: Rect, pad = 3) =>
+  a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
+
+/**
+ * Menempelkan label DOM ke perangkatnya setiap bingkai.
+ * Label tidak pernah disembunyikan karena bertabrakan: label yang lebih penting dipasang dulu,
+ * sisanya digeser ke atas atau ke samping dengan garis penunjuk, lalu diperkecil bila perlu.
+ */
+export function LabelTracker() {
+  const { camera, size } = useThree()
+  const v = useMemo(() => new THREE.Vector3(), [])
+  const reserved = useRef<Rect[]>([])
+  const frame = useRef(0)
+
+  useFrame(() => {
+    const rt = labelRuntime
+    const W = size.width
+    const H = size.height
+    if (frame.current++ % 20 === 0) {
+      // area tombol dan panel yang tidak boleh ditutupi label
+      const host = document.querySelector('.stage')?.getBoundingClientRect()
+      reserved.current = Array.from(document.querySelectorAll<HTMLElement>('[data-reserve]')).map((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left - (host?.left ?? 0), y: r.top - (host?.top ?? 0), w: r.width, h: r.height }
+      }).filter((r) => r.w > 0 && r.h > 0)
+    }
+    // ukur sekali per perubahan isi
+    if (rt.dirty) {
+      for (const e of rt.entries) {
+        const el = rt.els.get(e.id)
+        if (!el) continue
+        el.classList.remove('is-short')
+        const w = el.offsetWidth
+        const h = el.offsetHeight
+        el.classList.add('is-short')
+        const ws = el.offsetWidth
+        const hs = el.offsetHeight
+        el.classList.remove('is-short')
+        if (w > 0) rt.sizes.set(e.id, { w, h, ws, hs })
+      }
+      rt.dirty = rt.sizes.size === 0 && rt.entries.length > 0
+    }
+    const items = rt.entries.map((e) => {
+      v.set(...e.anchor).project(camera)
+      const visible = v.z < 1 && v.x > -1.15 && v.x < 1.15 && v.y > -1.15 && v.y < 1.15
+      const dist = camera.position.distanceTo(new THREE.Vector3(...e.anchor))
+      return { e, ax: ((v.x + 1) / 2) * W, ay: ((1 - v.y) / 2) * H, visible, dist }
+    })
+    items.sort((a, b) => {
+      const fa = a.e.id === rt.focus ? 1 : 0
+      const fb = b.e.id === rt.focus ? 1 : 0
+      if (fa !== fb) return fb - fa
+      if (a.e.priority !== b.e.priority) return b.e.priority - a.e.priority
+      return a.dist - b.dist
+    })
+    const placed: Rect[] = [...reserved.current]
+    for (const it of items) {
+      const el = rt.els.get(it.e.id)
+      const line = rt.lines.get(it.e.id)
+      const dot = rt.dots.get(it.e.id)
+      const sz = rt.sizes.get(it.e.id)
+      if (!el || !line || !dot) continue
+      if (!it.visible || !sz) {
+        el.style.transform = 'translate(-9999px,-9999px)'
+        line.setAttribute('visibility', 'hidden')
+        dot.setAttribute('visibility', 'hidden')
+        continue
+      }
+      let chosen: Rect | null = null
+      let short = false
+      for (const useShort of [false, true]) {
+        const w = useShort ? sz.ws : sz.w
+        const h = useShort ? sz.hs : sz.h
+        const cands: Array<[number, number]> = []
+        for (let lvl = 0; lvl < 5; lvl++) {
+          const y = it.ay - 16 - h - lvl * (h + 6)
+          cands.push([it.ax - w / 2, y], [it.ax + 10, y], [it.ax - w - 10, y])
+        }
+        cands.push([it.ax - w / 2, it.ay + 16], [it.ax + 14, it.ay - h / 2], [it.ax - w - 14, it.ay - h / 2])
+        for (const [x, y] of cands) {
+          const r = { x: Math.min(Math.max(x, 6), W - w - 6), y: Math.min(Math.max(y, 6), H - h - 6), w, h }
+          if (!placed.some((p) => overlaps(r, p))) { chosen = r; short = useShort; break }
+        }
+        if (chosen) break
+      }
+      if (!chosen) {
+        // tidak ada tempat kosong: tetap tampil (ringkas) di posisi dasarnya
+        const w = sz.ws
+        const h = sz.hs
+        chosen = { x: Math.min(Math.max(it.ax - w / 2, 6), W - w - 6), y: Math.min(Math.max(it.ay - 16 - h, 6), H - h - 6), w, h }
+        short = true
+      }
+      placed.push(chosen)
+      el.classList.toggle('is-short', short)
+      el.style.transform = `translate(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px)`
+      // garis penunjuk dari titik perangkat ke tepi label terdekat
+      const bx = Math.min(Math.max(it.ax, chosen.x + 6), chosen.x + chosen.w - 6)
+      const by = it.ay < chosen.y ? chosen.y : it.ay > chosen.y + chosen.h ? chosen.y + chosen.h : chosen.y + chosen.h / 2
+      line.setAttribute('visibility', 'visible')
+      line.setAttribute('x1', String(it.ax))
+      line.setAttribute('y1', String(it.ay))
+      line.setAttribute('x2', String(bx))
+      line.setAttribute('y2', String(by))
+      dot.setAttribute('visibility', 'visible')
+      dot.setAttribute('cx', String(it.ax))
+      dot.setAttribute('cy', String(it.ay))
+    }
+  })
+  return null
+}
