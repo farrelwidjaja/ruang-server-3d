@@ -123,6 +123,7 @@ export class SoftRenderer {
     this.force = true
   }
   getSize(t: THREE.Vector2) { return t.set(this.W, this.H) }
+  getDrawingBufferSize(t: THREE.Vector2) { return t.set(this.W, this.H) }
   setClearColor() {}
   clear() {}
   dispose() {}
