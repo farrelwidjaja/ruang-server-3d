@@ -59,13 +59,13 @@ function buildCases(): Case[] {
   return cases
 }
 
-function thumb(soft: SoftRenderer, free: { x0: number; y0: number; x1: number; y1: number }, box: { minX: number; minY: number; maxX: number; maxY: number } | null, pass: boolean) {
-  const scale = Math.min(1, 440 / soft.domElement.width)
+function thumb(src: HTMLCanvasElement, free: { x0: number; y0: number; x1: number; y1: number }, box: { minX: number; minY: number; maxX: number; maxY: number } | null, pass: boolean) {
+  const scale = Math.min(1, 440 / src.width)
   const c = document.createElement('canvas')
-  c.width = Math.round(soft.domElement.width * scale)
-  c.height = Math.round(soft.domElement.height * scale)
+  c.width = Math.round(src.width * scale)
+  c.height = Math.round(src.height * scale)
   const g = c.getContext('2d')!
-  g.drawImage(soft.domElement, 0, 0, c.width, c.height)
+  g.drawImage(src, 0, 0, c.width, c.height)
   g.lineWidth = 2
   g.setLineDash([5, 4])
   g.strokeStyle = '#2563eb'
@@ -100,9 +100,17 @@ export default function TestRunner() {
         await wait(650)
         soft.renderNow()
         await wait(30)
+        // gambar kecil diambil dengan lapisan (panah, kerucut) tetap tampil; pengukuran tanpa lapisan,
+        // karena panah dan label lapisan memang sengaja digambar di atas perangkat
         const W = soft.domElement.width
         const H = soft.domElement.height
         const free = freeRect(W, H)
+        const layers = soft.scene?.getObjectByName('__layers')
+        const thumbCanvas = document.createElement('canvas')
+        thumbCanvas.width = W
+        thumbCanvas.height = H
+        thumbCanvas.getContext('2d')!.drawImage(soft.domElement, 0, 0)
+        if (layers) { layers.visible = false; soft.renderNow(); await wait(20) }
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
         let worst = 1
         const notes: string[] = []
@@ -122,10 +130,11 @@ export default function TestRunner() {
         const offset = Math.max(Math.abs((minX + maxX) / 2 - (free.x0 + free.x1) / 2) / fw, Math.abs((minY + maxY) / 2 - (free.y0 + free.y1) / 2) / fh)
         if (!inside) notes.push('keluar dari area bebas')
         if (offset > 0.2) notes.push('tidak di tengah')
+        if (layers) { layers.visible = true; soft.renderNow() }
         const faded = useStore.getState().faded
         if (faded.length) notes.push(`dibuat transparan: ${faded.map((f) => DEVICE_MAP[f]?.short ?? f).join(', ')}`)
         const pass = worst >= 0.6 && inside && offset <= 0.2
-        out.push({ name: c.name, ids: c.ids.join(', '), seen: worst, inside, offset, pass, note: notes.join('; '), img: thumb(soft, free, Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null, pass) })
+        out.push({ name: c.name, ids: c.ids.join(', '), seen: worst, inside, offset, pass, note: notes.join('; '), img: thumb(thumbCanvas, free, Number.isFinite(minX) ? { minX, minY, maxX, maxY } : null, pass) })
         setRows([...out])
       }
       reset()

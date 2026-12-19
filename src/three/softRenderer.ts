@@ -124,6 +124,8 @@ export class SoftRenderer {
   }
   getSize(t: THREE.Vector2) { return t.set(this.W, this.H) }
   getDrawingBufferSize(t: THREE.Vector2) { return t.set(this.W, this.H) }
+  /** Adegan yang terakhir digambar (untuk halaman uji). */
+  get scene() { return this.lastScene }
   setClearColor() {}
   clear() {}
   dispose() {}
