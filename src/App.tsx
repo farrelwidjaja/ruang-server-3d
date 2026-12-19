@@ -50,7 +50,6 @@ export function App() {
     const onMq = () => s.setSystemReducedMotion(mq.matches)
     mq.addEventListener('change', onMq)
     if (window.innerWidth < 720 || (navigator.hardwareConcurrency ?? 8) <= 4) s.setAutoLevel('rendah')
-    if (window.innerWidth < 720 && localStorage.getItem('ruang-server-3d:pengaturan') === null) s.setMapOpen(false)
     setReady(true)
     const id = window.setInterval(() => useStore.getState().tick(2), 2000)
     return () => { clearInterval(id); mq.removeEventListener('change', onMq) }

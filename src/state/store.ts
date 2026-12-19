@@ -96,8 +96,11 @@ const initialHistory = Array.from({ length: 36 }, (_, i) => {
   return { t, temp: b.roomTemp, power: b.totalKw }
 })
 
+// pilihan denah hanya disimpan bila pengguna sendiri membuka atau menutupnya,
+// supaya bawaan per ukuran layar (tertutup di ponsel) tetap berlaku
+let mapChosen = settings.mapOpen !== undefined
 function persistSettings(s: Pick<State, 'reducedMotion' | 'quality' | 'mapOpen'>) {
-  save(SETTINGS_KEY, { reducedMotion: s.reducedMotion, quality: s.quality, mapOpen: s.mapOpen })
+  save(SETTINGS_KEY, { reducedMotion: s.reducedMotion, quality: s.quality, ...(mapChosen ? { mapOpen: s.mapOpen } : {}) })
 }
 
 export const useStore = create<State>((set, get) => ({
@@ -153,7 +156,7 @@ export const useStore = create<State>((set, get) => ({
   setQuality: (q) => { set({ quality: q }); persistSettings(get()) },
   setAutoLevel: (q) => set({ autoLevel: q }),
   setSound: (v) => set({ sound: v }),
-  setMapOpen: (v) => { set({ mapOpen: v }); persistSettings(get()) },
+  setMapOpen: (v) => { mapChosen = true; set({ mapOpen: v }); persistSettings(get()) },
   setWebgl: (v) => set({ webgl: v }),
   setLearnTab: (t) => set({ learnTab: t }),
   setTour: (t) => set({ tour: { ...get().tour, ...t } }),
