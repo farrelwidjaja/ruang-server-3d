@@ -157,6 +157,7 @@ button { touch-action: manipulation; }
 .vbtn:hover { background: #fff4ea; }
 .vbtn.is-on { background: var(--orange); }
 .vbtn .vlabel { white-space: nowrap; }
+.vbtn .vlabel-short { display: none; }
 
 /* ---------- lapisan ---------- */
 .layerbar { position: absolute; left: 16px; bottom: 16px; z-index: 10; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 8px; max-width: min(440px, calc(100% - 32px)); }
@@ -381,12 +382,14 @@ button.ru:hover { border-color: var(--orange); }
   .has-panel .viewctl { right: 8px; }
   .has-panel .plan-main { right: 0; bottom: 56dvh; }
   .viewctl { top: 8px; right: 8px; left: 8px; bottom: auto; justify-content: stretch; }
-  .vbtn { flex: 1; justify-content: center; padding: 0 6px; min-height: 48px; font-size: 13.5px; flex-direction: column; gap: 0; line-height: 1.15; }
-  .vbtn .vlabel { white-space: normal; text-align: center; }
+  .vbtn { flex: 1; justify-content: center; padding: 2px 4px; min-height: 46px; font-size: 13px; flex-direction: column; gap: 1px; line-height: 1.1; }
+  .vbtn .vlabel { white-space: nowrap; text-align: center; }
+  .vbtn .vlabel-long { display: none; }
+  .vbtn .vlabel-short { display: inline; }
   .vbtn .icon { width: 18px; height: 18px; }
-  .minimap { top: 84px; width: min(300px, calc(100% - 16px)); left: 8px; }
-  .map-open { top: 84px; left: 8px; }
-  .back-mission { top: 84px; left: auto; right: 8px; transform: none; max-width: calc(100% - 120px); font-size: 14px; }
+  .minimap { top: 62px; width: min(300px, calc(100% - 16px)); left: 8px; }
+  .map-open { top: 62px; left: 8px; }
+  .back-mission { top: 62px; left: auto; right: 8px; transform: none; max-width: calc(100% - 120px); font-size: 14px; }
   .layerbar { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
   .layer-card { font-size: 14px; max-height: 34dvh; overflow-y: auto; }
   .tour-card { bottom: 8px; width: calc(100% - 16px); max-height: 52%; padding: 14px; }

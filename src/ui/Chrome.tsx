@@ -140,11 +140,12 @@ export function ViewControls() {
     <div className="viewctl" data-reserve role="group" aria-label="Kendali kamera">
       <button type="button" className="vbtn" onClick={() => zoom(1)} aria-label="Perbesar (zoom +)"><Icon name="plus" size={22} /><span className="vlabel">Zoom +</span></button>
       <button type="button" className="vbtn" onClick={() => zoom(-1)} aria-label="Perkecil (zoom −)"><Icon name="minus" size={22} /><span className="vlabel">Zoom −</span></button>
-      <button type="button" className="vbtn vbtn-wide" onClick={reset}><Icon name="home" size={20} /><span className="vlabel">Lihat seluruh ruangan</span></button>
+      <button type="button" className="vbtn vbtn-wide" onClick={reset} aria-label="Lihat seluruh ruangan"><Icon name="home" size={20} /><span className="vlabel vlabel-long">Lihat seluruh ruangan</span><span className="vlabel vlabel-short" aria-hidden="true">Lihat semua</span></button>
       <button
         type="button"
         className={`vbtn vbtn-wide ${camMode === 'walk' ? 'is-on' : ''}`}
         aria-pressed={camMode === 'walk'}
+        aria-label={camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}
         onClick={() => {
           const s = useStore.getState()
           if (camMode === 'walk') { s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }
@@ -152,7 +153,8 @@ export function ViewControls() {
         }}
       >
         <Icon name={camMode === 'walk' ? 'close' : 'walk'} size={20} />
-        <span className="vlabel">{camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}</span>
+        <span className="vlabel vlabel-long">{camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}</span>
+        <span className="vlabel vlabel-short" aria-hidden="true">{camMode === 'walk' ? 'Keluar jalan' : 'Mode jalan'}</span>
       </button>
     </div>
   )
