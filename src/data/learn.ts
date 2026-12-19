@@ -32,10 +32,11 @@ export const TOUR: TourStep[] = [
     title: 'Ini rak server',
     body: 'Lemari tinggi ini disebut rak. Tingginya sekitar 2 meter, lebih tinggi dari manusia di sebelahnya. Isinya diukur dalam satuan U: 1U sekitar 4,45 cm, dan rak ini punya 42U. Setiap "laci" pipih yang kamu lihat adalah satu perangkat.',
     analogy: 'Seperti rak buku tinggi, tapi bukunya adalah komputer pipih yang ditumpuk rapi.',
-    target: 'rak-a2',
-    subjects: ['rak-a2', 'orang'],
-    // dari ujung lorong dingin, agak rendah: rak dan manusia terlihat berdampingan dari depan
-    view: { pos: [2.6, 1.9, 3.0], target: [-0.4, 1.0, -0.6] },
+    target: 'rak-a4',
+    subjects: ['rak-a4', 'orang'],
+    // rak paling timur tepat di sebelah manusia: dilihat dari ujung lorong dingin, agak rendah,
+    // supaya tinggi rak dan tinggi manusia bisa dibandingkan dari depan
+    view: { pos: [3.0, 1.7, 2.0], target: [0.35, 1.0, -0.55] },
     layer: 'none',
   },
   {
