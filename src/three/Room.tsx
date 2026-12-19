@@ -38,6 +38,25 @@ function WallPlane({ w, h, position, rotation }: { w: number; h: number; positio
   )
 }
 
+function FloorText({ tex, z }: { tex: THREE.Texture; z: number }) {
+  const ref = useRef<THREE.Group>(null)
+  useFrame(({ camera }) => {
+    const g = ref.current
+    if (!g) return
+    // dibaca dari sisi kamera: putar 180° bila kamera berada di sisi utara tulisan
+    const want = camera.position.z < z - 0.05 ? Math.PI : 0
+    if (g.rotation.y !== want) g.rotation.y = want
+  })
+  return (
+    <group ref={ref} position={[-1.15, 0.008, z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ noRay: true }}>
+        <planeGeometry args={[2.5, 0.39]} />
+        <meshBasicMaterial map={tex} transparent toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
 export function Room() {
   const floor = useMemo(() => floorTileTexture([W / 0.6, D / 0.6]), [])
   const coldText = useMemo(() => floorTextTexture('LORONG DINGIN', 'udara dingin masuk ke depan rak', 'cold'), [])
@@ -64,17 +83,9 @@ export function Room() {
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={floor} roughness={0.85} />
       </mesh>
-      {/* tulisan besar di lantai lorong */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.15, 0.008, 0]}>
-        <planeGeometry args={[2.5, 0.39]} />
-        <meshBasicMaterial map={coldText} transparent toneMapped={false} />
-      </mesh>
-      {[-2.4, 2.4].map((z) => (
-        <mesh key={z} rotation={[-Math.PI / 2, 0, 0]} position={[-1.15, 0.008, z]}>
-          <planeGeometry args={[2.5, 0.39]} />
-          <meshBasicMaterial map={hotText} transparent toneMapped={false} />
-        </mesh>
-      ))}
+      {/* tulisan besar di lantai lorong: berputar menghadap kamera supaya selalu terbaca, tidak terbalik */}
+      <FloorText tex={coldText} z={0} />
+      {[-2.4, 2.4].map((z) => <FloorText key={z} tex={hotText} z={z} />)}
       {/* panah arah di lantai menuju lorong */}
       {[0.6, 1.3].map((x) => (
         <mesh key={x} rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[x + 0.6, 0.006, 0]}>

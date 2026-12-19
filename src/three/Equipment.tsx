@@ -13,7 +13,7 @@ import { grilleTexture, upsScreenTexture, nocScreenTexture, signTexture, perfora
 // ---------------- AC ruangan (CRAC) ----------------
 export function Crac({ id, z, label }: { id: string; z: number; label: string }) {
   const grille = useMemo(() => grilleTexture('crac'), [])
-  const sign = useMemo(() => signTexture([label], { bg: '#1b1e23', fg: '#ffffff', w: 384, h: 96 }), [label])
+  const sign = useMemo(() => signTexture([label], { bg: '#1b1e23', fg: '#ffffff', w: 640, h: 112 }), [label])
   const scenario = useStore((s) => s.scenario)
   const failed = scenario.failedCrac === id
   const running = id === STANDBY_CRAC ? scenario.standbyOn : !failed
@@ -33,13 +33,14 @@ export function Crac({ id, z, label }: { id: string; z: number; label: string })
         <planeGeometry args={[1.7, 2.0]} />
         <meshStandardMaterial map={grille} roughness={0.6} />
       </mesh>
-      <mesh position={[0.455, 1.82, 0.55]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[0.5, 0.16]} />
-        <meshBasicMaterial map={stateTex} toneMapped={false} />
-      </mesh>
-      <mesh position={[0.455, 1.95, -0.25]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[0.9, 0.22]} />
+      {/* papan nama di atas, stiker status terpisah di bawahnya: tidak saling menutupi */}
+      <mesh position={[0.456, 1.9, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[1.4, 0.245]} />
         <meshBasicMaterial map={sign} toneMapped={false} />
+      </mesh>
+      <mesh position={[0.456, 1.62, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[0.6, 0.19]} />
+        <meshBasicMaterial map={stateTex} toneMapped={false} />
       </mesh>
       {/* dua kipas besar di atap */}
       {[-0.42, 0.42].map((fz, i) => (
@@ -405,14 +406,16 @@ export function Cctv({ id, pos, yaw }: { id: string; pos: [number, number, numbe
   })
   return (
     <Selectable id={id} position={pos}>
-      <HitBox id={id} size={[0.4, 0.35, 0.4]} position={[0, -0.05, 0]} />
+      <HitBox id={id} size={[0.7, 0.45, 0.7]} position={[0, -0.05, 0]} />
       <Box size={[0.06, 0.25, 0.06]} position={[0, 0.12, 0]} color="#d1d5db" />
       <group ref={head} rotation={[0, yaw, 0]}>
         <group rotation={[0, 0, 0]}>
-          <Box size={[0.12, 0.11, 0.28]} position={[0, -0.02, 0.1]} color="#f1f5f9" rotation={[0.35, 0, 0]} />
-          <mesh position={[0, -0.08, 0.25]} rotation={[0.35 + Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.035, 0.035, 0.03, 12]} />
-            <meshStandardMaterial color="#111" />
+          {/* badan kamera lebih besar dengan pelindung atas dan lensa gelap, supaya mudah dikenali */}
+          <Box size={[0.2, 0.17, 0.42]} position={[0, -0.03, 0.14]} color="#f1f5f9" rotation={[0.42, 0, 0]} />
+          <Box size={[0.26, 0.03, 0.48]} position={[0, 0.07, 0.17]} color="#cbd5e1" rotation={[0.42, 0, 0]} />
+          <mesh position={[0, -0.12, 0.34]} rotation={[0.42 + Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.065, 0.065, 0.04, 16]} />
+            <meshStandardMaterial color="#0f172a" />
           </mesh>
         </group>
       </group>

@@ -81,7 +81,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   // di denah layar penuh, geser denah ke perangkat yang sedang dipilih atau disorot tur
   const tourOn = useStore((s) => s.tour.active)
   useEffect(() => {
-    if (mode !== 'full') return
+    if (mode !== 'full') {
+      // peta kecil yang sedang diperbesar ikut bergeser ke perangkat yang dipilih
+      const d = focus ? DEVICES.find((x) => x.id === focus) : null
+      if (d) setView((v) => (v.k > 1 ? { ...v, x: d.plan[0] - VB.x - VB.w / v.k / 2, y: d.plan[1] - VB.y - VB.h / v.k / 2 } : v))
+      return
+    }
     if (!focus) { setView(homeView()); return }
     const d = DEVICES.find((x) => x.id === focus)
     if (!d) return
@@ -99,9 +104,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const vb = `${VB.x + view.x} ${VB.y + view.y} ${VB.w / k} ${VB.h / k}`
   const zoomBy = (f: number) => setView((v) => {
     const nk = Math.min(5, Math.max(1, v.k * f))
-    // jaga titik tengah tetap di tengah
-    const cx = v.x + VB.w / v.k / 2
-    const cy = v.y + VB.h / v.k / 2
+    if (nk === 1) return homeView()
+    // perbesar ke arah perangkat yang sedang dipilih; kalau tidak ada, jaga titik tengah tetap di tengah
+    const fd = focus ? DEVICES.find((x) => x.id === focus) : null
+    const cx = fd ? fd.plan[0] - VB.x : v.x + VB.w / v.k / 2
+    const cy = fd ? fd.plan[1] - VB.y : v.y + VB.h / v.k / 2
     return { k: nk, x: cx - VB.w / nk / 2, y: cy - VB.h / nk / 2 }
   })
   const toWorld = (dx: number, dy: number) => {
@@ -134,21 +141,72 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     useStore.getState().select(id)
   }
 
-  // ukuran huruf tetap di layar walau denah diperbesar
-  // denah penuh: ukuran huruf dihitung dari piksel layar (sekitar 13 piksel); peta kecil memakai ukuran lama
+  // ukuran huruf tetap di layar walau denah diperbesar: sekitar 12 piksel di peta kecil, 13 piksel di denah penuh
   const pxPerUnit = Math.min(size.w / (VB.w / k), size.h / (VB.h / k))
-  const fs = mode === 'mini' ? 0.34 / Math.sqrt(k) : 13 / Math.max(1, pxPerUnit)
+  const fs = (mode === 'mini' ? 12 : 13) / Math.max(1, pxPerUnit)
   // bagian dunia yang benar-benar terlihat (viewBox bisa melebar karena rasio layar)
   const visW = size.w / Math.max(1, pxPerUnit)
+  const visH = size.h / Math.max(1, pxPerUnit)
   const cxView = VB.x + view.x + VB.w / k / 2
-  const clampX = (x: number, w: number) => mode === 'mini' ? x : Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
-  const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 22
-  // denah sangat kecil (misalnya di atas panel ponsel): hanya label penting yang ditampilkan
-  const crowded = mode === 'full' && pxPerUnit < 16
+  const cyView = VB.y + view.y + VB.h / k / 2
+  const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
+  const smallRacks = 0.6 * pxPerUnit < 24
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
     .sort((a, b2) => (a.id === focus ? 1 : 0) - (b2.id === focus ? 1 : 0))
+
+  // tata letak label: yang dipilih dulu, lalu yang paling penting; label yang akan menumpuk tidak digambar
+  type L = { key: string; x: number; y: number; w: number; h: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }
+  const labels: L[] = []
+  {
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = []
+    const pad = fs * 0.12
+    const free = (r: { x: number; y: number; w: number; h: number }) => !placed.some((p) => r.x - r.w / 2 < p.x + p.w / 2 + pad && r.x + r.w / 2 + pad > p.x - p.w / 2 && r.y - r.h / 2 < p.y + p.h / 2 + pad && r.y + r.h / 2 + pad > p.y - p.h / 2)
+    const sizeOf = (text: string, sub: string | undefined, f: number, inside?: boolean) => ({
+      w: Math.max(text.length, sub && !inside ? sub.length * 0.72 : 0) * f * 0.6 + f * 0.8,
+      h: f * (sub && !inside ? 2.5 : 1.5),
+    })
+    const order = [...devices].sort((a, b2) => (b2.id === focus ? 1 : 0) - (a.id === focus ? 1 : 0) || b2.priority - a.priority)
+    // baris rak yang sempit diberi satu label per baris
+    if (smallRacks) {
+      for (const [row, z] of [['A', -1.15], ['B', 1.15]] as const) {
+        const text = `Rak ${row}1–${row}4`
+        const sz = sizeOf(text, undefined, fs)
+        const y = z < 0 ? z - 0.55 - sz.h / 2 - fs * 0.15 : z + 0.55 + sz.h / 2 + fs * 0.15
+        const r = { x: -1.15, y, ...sz }
+        placed.push(r)
+        labels.push({ key: `row-${row}`, text, status: 'normal', fs, ...r })
+      }
+    }
+    for (const d of order) {
+      const [x, z, w, h] = d.plan
+      const isFocus = focus === d.id
+      if (d.kind === 'rack' && smallRacks && !isFocus) continue
+      const st = deviceStatus(d.id, b, sc)
+      const rs = b.racks[d.id]
+      const inside = d.kind === 'rack' && !isFocus
+      const off = x > cxView + visW / 2 ? 1 : x < cxView - visW / 2 ? -1 : 0
+      const offY = z > cyView + visH / 2 || z < cyView - visH / 2
+      if (offY && !isFocus) continue
+      const text = off === 1 ? `${d.short} →` : off === -1 ? `← ${d.short}` : d.short
+      const mark = st === 'gangguan' ? ' ✕' : st === 'peringatan' ? ' ▲' : ''
+      const sub = rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined
+      const f = inside ? fs * 0.85 : fs
+      const sz = sizeOf(text + mark, sub, f, inside)
+      const y = inside || d.kind.startsWith('aisle') ? z
+        : d.kind === 'rack' ? (z < 0 ? z - h / 2 - sz.h / 2 - fs * 0.2 : z + h / 2 + sz.h / 2 + fs * 0.2)
+          : d.kind === 'crac' ? z
+            : z - h / 2 - sz.h / 2 - fs * 0.15
+      // AC menempel di dinding barat: labelnya di sisi kanan kotak supaya tidak keluar ruangan
+      const lx0 = d.kind === 'crac' ? x + w / 2 + sz.w / 2 + fs * 0.2 : x
+      const lx = inside ? lx0 : clampX(lx0, sz.w)
+      const r = { x: lx, y, ...sz }
+      if (!isFocus && !free(r)) continue
+      placed.push(r)
+      labels.push({ key: d.id, text, sub, status: inside && smallRacks ? 'normal' : st, fs: f, inside, focus: isFocus, ...r })
+    }
+  }
 
   return (
     <div className={`plan plan-${mode}`}>
@@ -190,10 +248,6 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
           const [x, z, w, h] = d.plan
           const st = deviceStatus(d.id, b, sc)
           const isFocus = focus === d.id
-          const rs = b.racks[d.id]
-          // perangkat di luar layar: labelnya ditaruh di tepi dengan panah ke arahnya
-          const off = mode === 'full' ? (x > cxView + visW / 2 ? 1 : x < cxView - visW / 2 ? -1 : 0) : 0
-          const label = off === 1 ? `${d.short} →` : off === -1 ? `← ${d.short}` : d.short
           return (
             <g key={d.id} className={`plan-dev ${isFocus ? 'is-focus' : ''}`} onClick={() => pick(d.id)}>
               <rect
@@ -207,57 +261,49 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
                 strokeWidth={isFocus ? 0.12 : st !== 'normal' ? 0.09 : 0.04}
                 opacity={d.kind.startsWith('aisle') ? (layer === 'heat' ? 0 : 0.85) : 1}
               />
-              {/* label menempel pada kotaknya: digambar di koordinat yang sama */}
-              {(!crowded || isFocus || d.kind === 'rack' || d.priority >= 3) && <PlanLabel
-                x={x}
-                y={(d.kind === 'rack' && !isFocus) || d.kind.startsWith('aisle') ? z : d.kind === 'rack' ? (z < 0 ? z - h / 2 - fs * 1.6 : z + h / 2 + fs * 1.0) : d.id === 'cctv-2' ? z + h / 2 + fs * 0.9 : z - h / 2 - fs * 0.9}
-                text={label}
-                sub={rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined}
-                status={d.kind === 'rack' && !isFocus && smallRacks ? 'normal' : st}
-                fs={d.kind === 'rack' && !isFocus ? fs * (smallRacks ? 0.72 : 0.85) : fs}
-                inside={d.kind === 'rack' && !isFocus}
-                focus={isFocus}
-                clampX={d.kind === 'rack' && !isFocus ? undefined : clampX}
-              />}
             </g>
           )
         })}
+        {/* label digambar setelah semua kotak, supaya tidak tertutup */}
+        {labels.map((l) => <PlanLabel key={l.key} x={l.x} y={l.y} text={l.text} sub={l.sub} status={l.status} fs={l.fs} inside={l.inside} focus={l.focus} />)}
         {/* rak sempit: tanda status digambar paling akhir, di luar rak, supaya tidak tertutup lorong */}
         {smallRacks && devices.filter((d) => d.kind === 'rack' && focus !== d.id).map((d) => {
           const st = deviceStatus(d.id, b, sc)
           if (st === 'normal') return null
           const [x, z, , h] = d.plan
-          const y = z < 0 ? z - h / 2 - fs * 0.15 : z + h / 2 + fs * 0.15
+          const y = z < 0 ? z - h / 2 + fs * 0.4 : z + h / 2 - fs * 0.4
           return (
             <g key={`m-${d.id}`} transform={`translate(${x} ${y})`} pointerEvents="none">
-              <circle r={fs * 0.62} fill="#ffffff" stroke={st === 'gangguan' ? '#dc2626' : '#b45309'} strokeWidth={fs * 0.1} />
-              <text fontSize={fs * 0.8} textAnchor="middle" dominantBaseline="central" fontWeight={800} fill={st === 'gangguan' ? '#dc2626' : '#b45309'}>{st === 'gangguan' ? '✕' : '▲'}</text>
+              <circle r={fs * 0.55} fill="#ffffff" stroke={st === 'gangguan' ? '#dc2626' : '#b45309'} strokeWidth={fs * 0.1} />
+              <text fontSize={fs * 0.7} textAnchor="middle" dominantBaseline="central" fontWeight={800} fill={st === 'gangguan' ? '#dc2626' : '#b45309'}>{st === 'gangguan' ? '✕' : '▲'}</text>
             </g>
           )
         })}
         {webgl && (
           <g ref={camG} className="plan-cam" aria-hidden="true">
-            <path d="M0 0 L-0.9 -1.6 L0.9 -1.6 Z" fill="#ff7a1a" opacity={0.35} transform="scale(1.4)" />
-            <circle r={0.28} fill="#ff7a1a" stroke="#111" strokeWidth={0.06} />
+            <g transform={`scale(${Math.max(1, fs * 2.2)})`}>
+              <path d="M0 0 L-1 -2.4 L1 -2.4 Z" fill="#ff7a1a" opacity={0.4} stroke="#c2410c" strokeWidth={0.05} />
+              <circle r={0.3} fill="#ff7a1a" stroke="#111" strokeWidth={0.07} />
+            </g>
           </g>
         )}
       </svg>
       <div className="plan-tools" data-reserve>
-        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah"><Icon name="plus" size={18} /></button>
-        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1 / 1.4)} aria-label="Perkecil denah"><Icon name="minus" size={18} /></button>
-        <button type="button" className="btn-icon-sm" onClick={() => setView(homeView())} aria-label="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah" title={focus ? 'Perbesar denah ke perangkat yang dipilih' : 'Perbesar denah'}><Icon name="plus" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1 / 1.4)} aria-label="Perkecil denah" title="Perkecil denah"><Icon name="minus" size={18} /></button>
+        <button type="button" className="btn-icon-sm" onClick={() => setView(homeView())} aria-label="Tampilkan seluruh denah" title="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
       </div>
+      {webgl && <p className="plan-cap"><i aria-hidden="true" /> Segitiga oranye: posisimu dan arah pandang kamera 3D</p>}
     </div>
   )
 }
 
-function PlanLabel({ x, y, text, sub, status, fs, inside, focus, clampX }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean; clampX?: (x: number, w: number) => number }) {
+function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
   const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
-  const w = Math.max(text.length + mark.length, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.62 + fs * 0.8
+  const w = Math.max(text.length + mark.length, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.6 + fs * 0.8
   const h = fs * (sub && !inside ? 2.5 : 1.5)
-  const lx = clampX ? clampX(x, w) : x
   return (
-    <g transform={`translate(${lx} ${y})`} className="plan-label" pointerEvents="none">
+    <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">
       {!inside && <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={fs * 0.3} fill={focus ? '#ff7a1a' : '#ffffff'} stroke="#111827" strokeWidth={fs * 0.08} />}
       <text textAnchor="middle" dominantBaseline="central" y={sub && !inside ? -fs * 0.45 : 0} fontSize={fs} fill={inside ? '#ffffff' : '#111827'} fontWeight={700}>
         {text}{mark}

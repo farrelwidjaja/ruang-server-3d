@@ -8,10 +8,14 @@ type Rect = { x: number; y: number; w: number; h: number }
 const overlaps = (a: Rect, b: Rect, pad = 3) =>
   a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
 
+/** Jarak kamera terjauh tempat label masih ditampilkan, menurut prioritasnya (3 = utama). */
+const MAX_DIST: Record<number, number> = { 1: 8.5, 2: 15, 3: Infinity }
+
 /**
  * Menempelkan label DOM ke perangkatnya setiap bingkai.
- * Label tidak pernah disembunyikan karena bertabrakan: label yang lebih penting dipasang dulu,
- * sisanya digeser ke atas atau ke samping dengan garis penunjuk, lalu diperkecil bila perlu.
+ * Label tidak pernah saling menumpuk: label yang lebih penting dipasang dulu, sisanya digeser
+ * sedikit dengan garis penunjuk pendek atau diringkas. Bila tetap tidak ada tempat, label itu
+ * disembunyikan sampai kamera mendekat. Label perangkat yang sedang dipilih selalu tampil.
  */
 export function LabelTracker() {
   const { camera, size } = useThree()
@@ -67,7 +71,9 @@ export function LabelTracker() {
       const dot = rt.dots.get(it.e.id)
       const sz = rt.sizes.get(it.e.id)
       if (!el || !line || !dot) continue
-      if (!it.visible || !sz) {
+      const isFocus = it.e.id === rt.focus
+      const tooFar = !isFocus && it.dist > (MAX_DIST[it.e.priority] ?? Infinity)
+      if (!it.visible || !sz || tooFar) {
         el.style.transform = 'translate(-9999px,-9999px)'
         line.setAttribute('visibility', 'hidden')
         dot.setAttribute('visibility', 'hidden')
@@ -79,7 +85,7 @@ export function LabelTracker() {
         const w = useShort ? sz.ws : sz.w
         const h = useShort ? sz.hs : sz.h
         const cands: Array<[number, number]> = []
-        for (let lvl = 0; lvl < 5; lvl++) {
+        for (let lvl = 0; lvl < 3; lvl++) {
           const y = it.ay - 16 - h - lvl * (h + 6)
           cands.push([it.ax - w / 2, y], [it.ax + 10, y], [it.ax - w - 10, y])
         }
@@ -90,12 +96,18 @@ export function LabelTracker() {
         }
         if (chosen) break
       }
-      if (!chosen) {
-        // tidak ada tempat kosong: tetap tampil (ringkas) di posisi dasarnya
-        const w = sz.ws
-        const h = sz.hs
+      if (!chosen && isFocus) {
+        // label yang sedang dipilih tetap tampil di posisi dasarnya (label lain menyingkir karena dipasang belakangan)
+        const w = sz.w
+        const h = sz.h
         chosen = { x: Math.min(Math.max(it.ax - w / 2, 6), W - w - 6), y: Math.min(Math.max(it.ay - 16 - h, 6), H - h - 6), w, h }
-        short = true
+      }
+      if (!chosen) {
+        // tidak ada tempat kosong: sembunyikan daripada menumpuk
+        el.style.transform = 'translate(-9999px,-9999px)'
+        line.setAttribute('visibility', 'hidden')
+        dot.setAttribute('visibility', 'hidden')
+        continue
       }
       placed.push(chosen)
       el.classList.toggle('is-short', short)

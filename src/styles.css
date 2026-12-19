@@ -176,18 +176,22 @@ button { touch-action: manipulation; }
 .heat-ticks { display: flex; justify-content: space-between; font-size: 13px; font-weight: 650; margin-bottom: 6px; gap: 4px; }
 
 /* ---------- denah ---------- */
-.minimap { position: absolute; top: 12px; left: 12px; z-index: 8; width: 300px; background: #fff; color: #111; border-radius: 14px; border: 1.5px solid #111; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.minimap { position: absolute; top: 12px; left: 12px; z-index: 8; width: 340px; background: #fff; color: #111; border-radius: 14px; border: 1.5px solid #111; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
 .minimap-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 12px; font-size: 14px; border-bottom: 1px solid #e5e7eb; }
 .map-open { position: absolute; top: 12px; left: 12px; z-index: 8; background: #111; border-color: #111; }
 .plan { position: relative; }
-.plan svg { display: block; width: 100%; touch-action: none; user-select: none; }
-.plan-mini svg { height: 190px; }
+.plan > svg { display: block; width: 100%; touch-action: none; user-select: none; }
+.plan-mini > svg { height: 220px; }
 .has-panel .plan-main { right: var(--panel-w); }
 .plan-main { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; color: #111; }
 .plan-main .plan { flex: 1; min-height: 0; }
-.plan-main .plan svg { height: 100%; }
+.plan-main .plan > svg { height: 100%; }
 .plan-note { margin: 0; padding: 8px 14px; font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center; background: #fff4ea; border-bottom: 1px solid #f3d3b5; }
 .plan-tools { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; }
+.plan-tools .btn-icon-sm { color: #111; background: #fff; border-color: #6b7280; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+.plan-tools .btn-icon-sm .icon { stroke-width: 2.6; }
+.plan-cap { margin: 0; padding: 3px 10px 5px; font-size: 12.5px; color: #374151; display: flex; align-items: center; gap: 6px; border-top: 1px solid #e5e7eb; }
+.plan-cap i { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 11px solid #ff7a1a; display: inline-block; }
 .plan-main .plan-tools { bottom: auto; top: 8px; right: 8px; }
 .plan-dev { cursor: pointer; }
 .plan-dev:hover rect:first-child { stroke: var(--orange); }
@@ -421,3 +425,4 @@ button.ru:hover { border-color: var(--orange); }
 .crash { min-height: 100dvh; display: grid; place-content: center; gap: 10px; padding: 24px; text-align: center; }
 .crash h1 { margin: 0; font-size: 24px; }
 .crash-detail { text-align: left; white-space: pre-wrap; font-size: 12px; max-width: 90vw; color: var(--muted); }
+.tag-name { display: inline-flex; align-items: center; gap: 5px; }

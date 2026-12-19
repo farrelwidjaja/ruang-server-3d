@@ -3,7 +3,7 @@ import { DEVICES, KIND_ICON, type DeviceKind } from '../data/devices.ts'
 import { deviceStatus } from './labels.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
-import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX } from '../sim/heat.ts'
+import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX, HEAT_TICKS } from '../sim/heat.ts'
 import { fmt2 } from '../sim/model.ts'
 
 const GROUPS: Array<[string, DeviceKind[]]> = [
@@ -76,7 +76,7 @@ export function Legend() {
       <section>
         <h3>Peta suhu</h3>
         <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-        <div className="heat-ticks"><span>Dingin {HEAT_MIN}°C</span><span>26°C</span><span>Panas {HEAT_MAX}°C</span></div>
+        <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>
       </section>
       <section>
         <h3>Penanda lain</h3>

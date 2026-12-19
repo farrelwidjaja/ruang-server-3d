@@ -5,6 +5,7 @@ import { building, BASE_SCENARIO, heatTarget, r1 } from '../src/sim/model.ts'
 import { searchDevices } from '../src/lib/search.ts'
 import { MISSIONS } from '../src/data/missions.ts'
 import { TOUR, CONCEPTS, GLOSSARY, QUIZ } from '../src/data/learn.ts'
+import { heatColor } from '../src/sim/heat.ts'
 
 let pass = 0
 let fail = 0
@@ -86,6 +87,16 @@ for (const m of MISSIONS) {
   }
 }
 ok(DEVICES.every((d) => d.what && d.analogy && d.ifBroken), 'semua perangkat punya penjelasan')
+
+// skala warna peta suhu sesuai legenda
+{
+  const [r1, g1, b1] = heatColor(32.5)
+  ok(r1 > 230 && g1 < 120 && b1 < 60, 'suhu 32,5°C berwarna oranye-merah')
+  const [r2, , b2] = heatColor(22)
+  ok(b2 > r2 * 2, 'suhu 22°C berwarna toska')
+  const [r3, g3] = heatColor(19)
+  ok(r3 < 80 && g3 < 140, 'suhu 19°C berwarna biru')
+}
 
 console.log(`\n${pass} lulus, ${fail} gagal`)
 if (fail) process.exit(1)

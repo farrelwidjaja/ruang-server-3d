@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, type PanelId } from '../state/store.ts'
 import { searchDevices, suggest } from '../lib/search.ts'
 import { TOUR } from '../data/learn.ts'
-import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX } from '../sim/heat.ts'
+import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX, HEAT_TICKS } from '../sim/heat.ts'
 import { fmt1 } from '../sim/model.ts'
 import { Icon } from './icons.tsx'
 import { LAYERS } from './Panels.tsx'
@@ -236,7 +236,7 @@ function LayerCard() {
         <>
           <p className="lc-title"><Icon name="heat" size={18} /> Peta suhu</p>
           <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-          <div className="heat-ticks"><span>Dingin {HEAT_MIN}°C</span><span>22°C</span><span>26°C</span><span>30°C</span><span>Panas {HEAT_MAX}°C</span></div>
+          <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>
           <p>Lorong dingin sekarang {fmt1(b.coldAisle)}°C, lorong panas {fmt1(b.hotAisle)}°C. Batas aman udara masuk server: 27°C.</p>
         </>
       )}

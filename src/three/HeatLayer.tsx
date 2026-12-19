@@ -18,12 +18,12 @@ export function HeatLayer() {
     return { canvas, ctx, texture }
   }, [])
   useEffect(() => {
-    paintHeat(ctx, heatGrid(b, sc), 215)
+    paintHeat(ctx, heatGrid(b, sc), 245)
     texture.needsUpdate = true
   }, [b, sc, ctx, texture])
   useEffect(() => () => texture.dispose(), [texture, canvas])
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(ROOM.minX + ROOM.maxX) / 2, 0.015, (ROOM.minZ + ROOM.maxZ) / 2]} userData={{ noDim: true }}>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(ROOM.minX + ROOM.maxX) / 2, 0.02, (ROOM.minZ + ROOM.maxZ) / 2]} userData={{ noDim: true }}>
       <planeGeometry args={[ROOM.maxX - ROOM.minX, ROOM.maxZ - ROOM.minZ]} />
       <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
     </mesh>

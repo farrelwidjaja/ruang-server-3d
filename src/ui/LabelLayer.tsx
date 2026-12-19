@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useStore } from '../state/store.ts'
 import { buildLabels, type LabelEntry } from './labels.ts'
 import { StatusText } from './Status.tsx'
+import { Icon } from './icons.tsx'
 
 /** Data bersama antara lapisan label (DOM) dan pelacak di dalam kanvas 3D. */
 export const labelRuntime = {
@@ -62,7 +63,7 @@ export function LabelLayer() {
           style={{ transform: 'translate(-9999px,-9999px)' }}
           onClick={e.device ? (ev) => { ev.stopPropagation(); if (!useStore.getState().tour.active) useStore.getState().select(e.device!) } : undefined}
         >
-          <span className="tag-name"><span className="full">{e.text}</span><span className="short">{e.short}</span></span>
+          <span className="tag-name">{e.icon && <Icon name={e.icon} size={15} />}<span className="full">{e.text}</span><span className="short">{e.short}</span></span>
           {e.status && e.status !== 'normal' && <StatusText status={e.status} compact />}
           {e.detail && <span className="tag-detail">{e.detail}</span>}
         </div>

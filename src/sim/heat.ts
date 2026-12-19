@@ -3,19 +3,21 @@ import { RACKS, ROOM, rackPosition, RACK_W, RACK_D } from '../data/racks.ts'
 import type { Building, Scenario } from './model.ts'
 
 export const HEAT_MIN = 18
-export const HEAT_MAX = 35
+export const HEAT_MAX = 34
 export const CELL = 0.1
 export const GRID_W = Math.round((ROOM.maxX - ROOM.minX) / CELL)
 export const GRID_H = Math.round((ROOM.maxZ - ROOM.minZ) / CELL)
 
-const STOPS: Array<[number, [number, number, number]]> = [
+// Skala warna: biru dan toska = dingin, hijau = sejuk, kuning = hangat, oranye dan merah = panas.
+export const STOPS: Array<[number, [number, number, number]]> = [
   [18, [37, 99, 235]],
-  [22, [6, 182, 212]],
-  [26, [34, 197, 94]],
-  [30, [250, 204, 21]],
-  [33, [249, 115, 22]],
-  [35, [220, 38, 38]],
+  [22, [13, 165, 180]],
+  [25, [34, 197, 94]],
+  [28, [234, 200, 20]],
+  [31, [249, 115, 22]],
+  [34, [220, 38, 38]],
 ]
+export const HEAT_TICKS = [18, 22, 25, 28, 31, 34]
 
 export function heatColor(t: number): [number, number, number] {
   if (t <= STOPS[0][0]) return STOPS[0][1]
@@ -62,13 +64,22 @@ export function heatGrid(b: Building, sc: Scenario): Float32Array {
     const on = b.activeCracs.includes(id)
     fill(-6.05, z - 0.9, -5.0, z + 0.9, on ? Math.max(HEAT_MIN, b.coldAisle - 2.5) : b.roomTemp + (sc.failedCrac === id ? 3 : 0.5))
   }
-  // haluskan dua kali supaya peralihannya lembut
+  // simpan nilai asli bagian tengah lorong, supaya penghalusan tidak memudarkan suhu yang tertulis di skala
+  const cores: Array<[number, number, number, number, number]> = []
+  for (const r of RACKS) {
+    const [x, , z] = rackPosition(r)
+    const sgn = Math.sign(z)
+    const zr = z + sgn * RACK_D / 2
+    cores.push([x - RACK_W / 2 + 0.1, Math.min(zr, zr + sgn * 1.3) + 0.2, x + RACK_W / 2, Math.max(zr, zr + sgn * 1.3) - 0.2, b.hotAisle])
+  }
+  cores.push([minX + 0.1, -0.4, maxX - 0.1, 0.4, b.coldAisle])
+  // haluskan sedikit supaya peralihannya lembut
   const tmp = new Float32Array(g.length)
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 2; pass++) {
     for (let j = 0; j < GRID_H; j++) for (let i = 0; i < GRID_W; i++) {
       let s = 0
       let n = 0
-      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
         const ii = i + di
         const jj = j + dj
         if (ii < 0 || jj < 0 || ii >= GRID_W || jj >= GRID_H) continue
@@ -79,6 +90,7 @@ export function heatGrid(b: Building, sc: Scenario): Float32Array {
     }
     g.set(tmp)
   }
+  for (const [x0, z0, x1, z1, t] of cores) fill(x0, z0, x1, z1, t)
   return g
 }
 

@@ -15,6 +15,8 @@ export interface LabelEntry {
   priority: number
   device?: string // bisa diklik
   tone?: 'info' | 'cold' | 'hot' | 'power' | 'off' | 'net' | 'sec'
+  /** Ikon di depan tulisan, supaya arti warna tidak hanya dari warna. */
+  icon?: string
 }
 
 export function deviceStatus(id: string, b: Building, sc: Scenario): Status {
@@ -61,7 +63,7 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
     })
   }
   // label tambahan per lapisan
-  const tag = (id: string, text: string, anchor: V3, tone: LabelEntry['tone'], short = text) => out.push({ id, text, short, anchor, priority: 2, tone })
+  const tag = (id: string, text: string, anchor: V3, tone: LabelEntry['tone'], short = text, icon?: string) => out.push({ id, text, short, anchor, priority: 2, tone, icon })
   if (layer === 'power') {
     const p = sc.power
     tag('t-pln', p === 'normal' ? 'PLN: listrik masuk' : 'PLN: padam ✕', [8.6, 2.0, 2.6], p === 'normal' ? 'power' : 'off', 'PLN')
@@ -69,10 +71,10 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
     tag('t-alir', p === 'pln-padam' ? 'Baterai UPS → PDU → Rak' : p === 'generator' ? 'Generator → UPS → PDU → Rak' : 'PLN → UPS → PDU → Rak', [1.0, 0.25, -1.0], p === 'pln-padam' ? 'cold' : 'power', 'Aliran listrik')
   }
   if (layer === 'cooling') {
-    tag('t-dingin', 'Udara dingin dari AC', [-4.2, 0.4, 0.0], 'cold', 'Udara dingin')
-    tag('t-naik', 'Udara dingin masuk ke depan rak', [0.2, 1.3, 0.0], 'cold', 'Udara dingin')
-    tag('t-panas-a', 'Udara panas keluar', [0.3, 2.95, -2.6], 'hot', 'Udara panas')
-    tag('t-panas-b', 'Udara panas kembali ke AC', [-4.5, 2.95, 2.6], 'hot', 'Udara panas')
+    tag('t-dingin', 'Udara dingin dari AC lewat bawah lantai', [-4.8, 0.3, 0.0], 'cold', 'Udara dingin', 'snow')
+    tag('t-naik', 'MASUK: udara dingin ke depan rak', [0.2, 1.1, 0.0], 'cold', 'Dingin masuk', 'snow')
+    tag('t-panas-a', 'KELUAR: udara panas dari belakang rak', [0.3, 2.7, -2.3], 'hot', 'Panas keluar', 'heat')
+    tag('t-panas-b', 'Udara panas kembali ke AC', [-4.5, 2.95, 2.3], 'hot', 'Panas kembali', 'heat')
   }
   if (layer === 'network') {
     tag('t-kabel', 'Kabel data antar-perangkat', [-0.2, 2.75, -1.15], 'net', 'Kabel data')
@@ -86,6 +88,10 @@ export function buildLabels(layer: Layer, focus: string | null, b: Building, sc:
   if (layer === 'heat') {
     const [x] = rackPosition(RACKS[0])
     tag('t-heat', 'Warna lantai = suhu udara', [x - 1.2, 0.3, 4.2], 'info', 'Peta suhu')
+    // angka suhu langsung di lorong, sama dengan angka di skala dan dashboard
+    tag('t-suhu-dingin', `Lorong dingin ${fmt1(b.coldAisle)}°C`, [0.3, 0.1, 0], 'cold', `${fmt1(b.coldAisle)}°C`, 'snow')
+    tag('t-suhu-panas-a', `Lorong panas ${fmt1(b.hotAisle)}°C`, [0.3, 0.1, -2.35], 'hot', `${fmt1(b.hotAisle)}°C`, 'heat')
+    tag('t-suhu-panas-b', `Lorong panas ${fmt1(b.hotAisle)}°C`, [0.3, 0.1, 2.35], 'hot', `${fmt1(b.hotAisle)}°C`, 'heat')
   }
   return out
 }

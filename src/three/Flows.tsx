@@ -106,29 +106,36 @@ function Cross({ position }: { position: P }) {
 }
 
 // ---------------- Lapisan pendingin ----------------
+// Jalur dibuat lurus bersiku dan tidak saling silang: biru = udara dingin masuk, merah = udara panas keluar.
 export function CoolingLayer() {
   const sc = useStore((s) => s.scenario)
-  const blue = '#2f8cff'
-  const hot = '#f2541b'
+  const blue = '#1f7ae0'
+  const hot = '#e0421b'
   const cracZ: Record<string, number> = { 'ac-1': -3.6, 'ac-2': -1.2, 'ac-3': 1.2 }
   const active = (id: string) => (id === 'ac-3' ? sc.standbyOn : id !== sc.failedCrac)
+  const anyOn = Object.keys(cracZ).some(active)
   return (
     <group>
-      {Object.entries(cracZ).map(([id, z], i) => (
-        <FlowPath key={id} points={[[-6.0, 0.25, z], [-3.4, 0.12, (i - 1) * 0.25], [0.3, 0.12, (i - 1) * 0.25]]} color={blue} active={active(id)} arrows={3} speed={0.35} />
+      {/* dari tiap AC lewat bawah lantai ke satu saluran utama menuju lorong dingin */}
+      {Object.entries(cracZ).map(([id, z]) => (
+        <FlowPath key={id} points={[[-6.0, 0.18, z], [-4.8, 0.18, z], [-4.8, 0.18, 0]]} color={blue} active={active(id)} arrows={2} speed={0.35} width={7} size={0.13} />
       ))}
+      <FlowPath points={[[-4.8, 0.18, 0], [0.4, 0.18, 0]]} color={blue} active={anyOn} arrows={4} speed={0.35} width={9} size={0.16} />
       {RACKS.map((r) => {
         const [x, , z] = rackPosition(r)
         const s = Math.sign(z)
         return (
           <group key={r.id}>
-            <FlowPath points={[[x, 0.1, s * 0.15], [x, 0.95, s * 0.35], [x, 1.0, s * 0.6]]} color={blue} arrows={1} speed={0.5} width={4} size={0.07} />
-            <FlowPath points={[[x, 1.1, s * 1.72], [x, 2.0, s * 2.35], [x, 2.75, s * 2.6]]} color={hot} arrows={1} speed={0.5} width={4} size={0.07} />
+            {/* naik dari lantai berlubang lalu masuk ke depan rak */}
+            <FlowPath points={[[x, 0.2, s * 0.12], [x, 1.0, s * 0.12], [x, 1.0, s * 0.56]]} color={blue} arrows={1} speed={0.5} width={6} size={0.11} />
+            {/* keluar dari belakang rak lalu naik ke atas lorong panas */}
+            <FlowPath points={[[x, 1.0, s * 1.72], [x, 1.0, s * 2.25], [x, 2.6, s * 2.25]]} color={hot} arrows={1} speed={0.5} width={6} size={0.11} />
           </group>
         )
       })}
-      <FlowPath points={[[0.3, 2.85, -2.6], [-6.1, 2.75, -2.6], [-6.45, 2.25, -3.6]]} color={hot} arrows={3} speed={0.3} />
-      <FlowPath points={[[0.3, 2.85, 2.6], [-5.9, 2.75, 2.6], [-6.45, 2.25, 0.0]]} color={hot} arrows={3} speed={0.3} />
+      {/* udara panas kembali di bawah langit-langit ke atas AC */}
+      <FlowPath points={[[0.3, 2.85, -2.3], [-5.6, 2.85, -2.3], [-5.6, 2.85, -3.6], [-6.1, 2.35, -3.6]]} color={hot} arrows={3} speed={0.3} width={8} size={0.14} />
+      <FlowPath points={[[0.3, 2.85, 2.3], [-5.6, 2.85, 2.3], [-5.6, 2.85, 0.2], [-6.1, 2.35, 0.2]]} color={hot} arrows={3} speed={0.3} width={8} size={0.14} />
       {sc.failedCrac && <Cross position={[-5.6, 1.2, cracZ[sc.failedCrac]]} />}
     </group>
   )
@@ -160,17 +167,17 @@ export function NetworkLayer() {
         const cut1 = sc.netCut && r.row === 'B'
         return (
           <group key={r.id}>
-            <FlowPath points={uplink(x, z + 0.05, 1, 0.08)} color={cut1 ? '#dc2626' : '#f2c230'} active={!cut1} arrows={2} speed={0.4} width={4} size={0.06} />
+            <FlowPath points={uplink(x, z + 0.06, 1, 0.22)} color={cut1 ? '#dc2626' : '#eab308'} active={!cut1} arrows={2} speed={0.4} width={7} size={0.1} />
             {DUAL_UPLINK[r.id] && r.id !== 'rak-b1' && (
-              <FlowPath points={uplink(x, z - 0.05, 2, 0.16)} color="#22d3ee" arrows={2} speed={0.4} width={4} size={0.06} />
+              <FlowPath points={uplink(x, z - 0.06, 2, 0.4)} color="#0891b2" arrows={2} speed={0.4} width={7} size={0.1} />
             )}
             {net === 'putus' && <Cross position={[x, 2.4, z]} />}
           </group>
         )
       })}
       {/* sambungan antar-switch utama */}
-      <FlowPath points={[[-2.2, 2.06, -1.15], [-2.2, TRAY_Y + 0.24, -1.15], [-2.95, TRAY_Y + 0.24, -1.15], [-2.95, TRAY_Y + 0.24, 1.15], [-2.2, TRAY_Y + 0.24, 1.15], [-2.2, 2.06, 1.15]]} color="#a78bfa" arrows={2} speed={0.4} width={4} size={0.06} />
-      {sc.netCut && <Cross position={[-2.95, TRAY_Y + 0.1, 0.0]} />}
+      <FlowPath points={[[-2.2, 2.06, -1.15], [-2.2, TRAY_Y + 0.55, -1.15], [-2.95, TRAY_Y + 0.55, -1.15], [-2.95, TRAY_Y + 0.55, 1.15], [-2.2, TRAY_Y + 0.55, 1.15], [-2.2, 2.06, 1.15]]} color="#7c3aed" arrows={2} speed={0.4} width={7} size={0.1} />
+      {sc.netCut && <Cross position={[-2.95, TRAY_Y + 0.3, 0.0]} />}
     </group>
   )
 }
@@ -188,10 +195,13 @@ export function SecurityLayer() {
     <group>
       {CCTV_DEF.map((c, i) => (
         <group key={c.id} position={c.pos} ref={(g) => { cones.current[i] = g }}>
-          <mesh position={[0, -1.25, 2.6]} rotation={[-Math.PI / 2 + 0.45, 0, 0]} userData={{ noDim: true }}>
-            <coneGeometry args={[2.4, 5.6, 32, 1, true]} />
-            <meshBasicMaterial color="#ff8a2a" transparent opacity={0.14} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
-          </mesh>
+          {/* kerucut pandangan dimulai tepat di lensa kamera */}
+          <group rotation={[0.42, 0, 0]}>
+            <mesh position={[0, 0, 1.8]} rotation={[-Math.PI / 2, 0, 0]} userData={{ noDim: true }}>
+              <coneGeometry args={[1.2, 3.6, 32, 1, true]} />
+              <meshBasicMaterial color="#ff8a2a" transparent opacity={0.16} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+            </mesh>
+          </group>
         </group>
       ))}
       {SMOKE_POINTS.map(([x, z]) => (

@@ -79,7 +79,14 @@ export function signTexture(lines: string[], opts: { bg?: string; fg?: string; w
   g.textBaseline = 'middle'
   const size = Math.floor(h / (lines.length + 0.6))
   lines.forEach((l, i) => {
-    g.font = `${i === 0 ? 800 : 600} ${i === 0 ? size : Math.floor(size * 0.72)}px ${FONT}`
+    // perkecil huruf bila teks lebih lebar dari papan, supaya tidak terpotong di tepi
+    let px = i === 0 ? size : Math.floor(size * 0.72)
+    const weight = i === 0 ? 800 : 600
+    g.font = `${weight} ${px}px ${FONT}`
+    while (px > 10 && g.measureText(l).width > w * 0.92) {
+      px -= 2
+      g.font = `${weight} ${px}px ${FONT}`
+    }
     g.fillText(l, w / 2, (h / (lines.length + 1)) * (i + 1))
   })
   return tex(c)
