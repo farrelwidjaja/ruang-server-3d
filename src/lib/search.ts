@@ -90,9 +90,12 @@ export function suggest(query: string): string[] {
   if (!q) return SUGGESTIONS.slice(0, 4)
   const pool = new Set<string>()
   for (const d of DEVICES) for (const k of [d.short, ...d.keywords]) pool.add(normalize(k))
-  return [...pool]
+  const near = [...pool]
     .map((w) => ({ w, s: editDistance(q, w) / Math.max(q.length, w.length) }))
+    .filter((x) => x.s <= 0.5)
     .sort((a, b) => a.s - b.s)
     .slice(0, 3)
     .map((x) => x.w)
+  // kalau tidak ada yang mirip, tawarkan kata yang paling sering dicari
+  return near.length ? near : SUGGESTIONS.slice(0, 4)
 }

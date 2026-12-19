@@ -157,12 +157,12 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
               {/* label menempel pada kotaknya: digambar di koordinat yang sama */}
               <PlanLabel
                 x={x}
-                y={d.kind === 'rack' || d.kind.startsWith('aisle') ? z : z - h / 2 - fs * 0.9}
+                y={(d.kind === 'rack' && !isFocus) || d.kind.startsWith('aisle') ? z : d.kind === 'rack' ? (z < 0 ? z - h / 2 - fs * 1.6 : z + h / 2 + fs * 1.0) : d.id === 'cctv-2' ? z + h / 2 + fs * 0.9 : z - h / 2 - fs * 0.9}
                 text={label}
-                sub={mode === 'full' && rs ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined}
+                sub={rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined}
                 status={st}
-                fs={d.kind === 'rack' ? fs * 0.85 : fs}
-                inside={d.kind === 'rack'}
+                fs={d.kind === 'rack' && !isFocus ? fs * 0.85 : fs}
+                inside={d.kind === 'rack' && !isFocus}
                 focus={isFocus}
               />
             </g>
@@ -186,15 +186,15 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
 function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
   const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
-  const w = (text.length + mark.length) * fs * 0.62 + fs * 0.8
-  const h = fs * 1.5
+  const w = Math.max(text.length + mark.length, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.62 + fs * 0.8
+  const h = fs * (sub && !inside ? 2.5 : 1.5)
   return (
     <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">
       {!inside && <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={fs * 0.3} fill={focus ? '#ff7a1a' : '#ffffff'} stroke="#111827" strokeWidth={fs * 0.08} />}
-      <text textAnchor="middle" dominantBaseline="central" fontSize={fs} fill={inside ? '#ffffff' : '#111827'} fontWeight={700}>
+      <text textAnchor="middle" dominantBaseline="central" y={sub && !inside ? -fs * 0.45 : 0} fontSize={fs} fill={inside ? '#ffffff' : '#111827'} fontWeight={700}>
         {text}{mark}
       </text>
-      {sub && <text textAnchor="middle" y={inside ? fs * 1.2 : h} fontSize={fs * 0.7} fill={inside ? '#e5e7eb' : '#374151'} dominantBaseline="central">{sub}</text>}
+      {sub && <text textAnchor="middle" y={inside ? fs * 1.2 : fs * 0.65} fontSize={fs * 0.72} fill={inside ? '#e5e7eb' : '#111827'} fontWeight={600} dominantBaseline="central">{sub}</text>}
     </g>
   )
 }

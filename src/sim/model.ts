@@ -87,8 +87,8 @@ export function rackStats(rack: RackDef, sc: Scenario, heatOffset = 0): RackStat
     if (s === 'gangguan' || (s === 'peringatan' && status === 'normal')) status = s
   }
   const powerPct = Math.round((kw / RACK_POWER_LIMIT) * 100)
-  if (kw > RACK_POWER_LIMIT) { bump('gangguan'); notes.push(`Daya ${fmt1(kw)} kW melewati batas aman ${fmt1(RACK_POWER_LIMIT)} kW`) }
-  else if (powerPct >= 90) { bump('peringatan'); notes.push(`Daya hampir di batas: ${fmt1(kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`) }
+  if (kw > RACK_POWER_LIMIT) { bump('gangguan'); notes.push(`Daya ${fmt2(kw)} kW melewati batas aman ${fmt1(RACK_POWER_LIMIT)} kW`) }
+  else if (powerPct >= 90) { bump('peringatan'); notes.push(`Daya hampir di batas: ${fmt2(kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`) }
   if (usedU >= RACK_U) { bump('peringatan'); notes.push(`Rak penuh: ${usedU} dari ${RACK_U}U terisi`) }
   else if (usedU >= RACK_U - 2) { bump('peringatan'); notes.push(`Hampir penuh: ${usedU} dari ${RACK_U}U terisi`) }
   if (inlet >= DANGER_INLET) { bump('gangguan'); notes.push(`Udara masuk ${fmt1(inlet)}°C, terlalu panas`) }
