@@ -418,3 +418,6 @@ button.ru:hover { border-color: var(--orange); }
 .test-grid figure.bad { border-color: #dc2626; }
 .test-grid img { width: 100%; display: block; border-radius: 6px; }
 .test-grid figcaption { font-size: 12.5px; line-height: 1.35; margin-top: 4px; }
+.crash { min-height: 100dvh; display: grid; place-content: center; gap: 10px; padding: 24px; text-align: center; }
+.crash h1 { margin: 0; font-size: 24px; }
+.crash-detail { text-align: left; white-space: pre-wrap; font-size: 12px; max-width: 90vw; color: var(--muted); }
