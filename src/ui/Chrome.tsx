@@ -24,6 +24,9 @@ export function startTour() {
   s.setWelcome(false)
   s.setPanel('none')
   s.select(null, { fly: false })
+  // tur selalu dimulai dari ruangan yang normal, bukan dari keadaan misi
+  s.setActiveMission(null)
+  s.resetScenario()
   s.setTour({ active: true, step: 0, finished: false })
 }
 
