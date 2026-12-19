@@ -77,6 +77,7 @@ interface State {
 
 const PROGRESS_KEY = 'ruang-server-3d:progres-misi'
 const SETTINGS_KEY = 'ruang-server-3d:pengaturan'
+const WELCOME_KEY = 'ruang-server-3d:sambutan-dilihat'
 
 const settings = load<{ reducedMotion?: boolean; quality?: Quality; mapOpen?: boolean }>(SETTINGS_KEY, {})
 const initialLive: Live = { t: 0, heatOffset: 0, batteryPct: 100 }
@@ -108,7 +109,7 @@ export const useStore = create<State>((set, get) => ({
   webgl: true,
   learnTab: 'konsep',
   tour: { active: false, step: 0, finished: false },
-  welcome: true,
+  welcome: !load<boolean>(WELCOME_KEY, false),
   highlight: null,
   toast: null,
   scenario: BASE_SCENARIO,
@@ -143,7 +144,7 @@ export const useStore = create<State>((set, get) => ({
   setWebgl: (v) => set({ webgl: v }),
   setLearnTab: (t) => set({ learnTab: t }),
   setTour: (t) => set({ tour: { ...get().tour, ...t } }),
-  setWelcome: (v) => set({ welcome: v }),
+  setWelcome: (v) => { if (!v) save(WELCOME_KEY, true); set({ welcome: v }) },
   setHighlight: (id) => set({ highlight: id }),
   showToast: (s) => set({ toast: s }),
   patchScenario: (p) => {

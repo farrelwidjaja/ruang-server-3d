@@ -408,3 +408,4 @@ button.ru:hover { border-color: var(--orange); }
 @media (max-width: 400px) {
   .brand-text { display: none; }
 }
+.icon { flex-shrink: 0; }
