@@ -255,7 +255,7 @@ export function TourCard() {
     const s = useStore.getState()
     s.setLayer(step.layer)
     s.setHighlight(step.target)
-    s.focusOn(step.target ? step.subjects ?? [step.target] : null)
+    s.focusOn(step.target ? step.subjects ?? [step.target] : null, { prefer: step.view })
     head.current?.focus()
   }, [tour.active, tour.step, step])
   void reduced

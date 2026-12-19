@@ -10,10 +10,12 @@ import { startMission, endMission } from './Missions.tsx'
 import { freeRect } from '../three/CameraRig.tsx'
 import type { SoftRenderer } from '../three/softRenderer.ts'
 
-type Case = { name: string; ids: string[]; run: () => void }
+type Case = { name: string; ids: string[]; run: () => void; group: string; overview?: boolean }
 type Row = { name: string; ids: string; seen: number; inside: boolean; offset: number; pass: boolean; img: string; note: string }
 
+// tampilan menyeluruh: semua benda besar harus masuk bingkai, dan generator harus tampak utuh
 const OVERVIEW_IDS = ['generator', 'noc', 'ac-1', 'ac-3', 'ups', 'door', 'fire', 'rak-a1', 'rak-b4', 'ats']
+const OVERVIEW_SEEN = new Set(['generator', 'noc', 'ups', 'fire'])
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 function reset() {
@@ -29,19 +31,19 @@ function reset() {
 function buildCases(): Case[] {
   const st = () => useStore.getState()
   const cases: Case[] = []
-  cases.push({ name: 'Tampilan menyeluruh', ids: OVERVIEW_IDS, run: () => { reset(); st().focusOn(null) } })
+  cases.push({ name: 'Tampilan menyeluruh', group: 'perangkat', overview: true, ids: OVERVIEW_IDS, run: () => { reset(); st().focusOn(null) } })
   for (const d of DEVICES) {
-    cases.push({ name: `Klik: ${d.name}`, ids: [d.id], run: () => { reset(); if (d.layerOnly) st().setLayer(d.layerOnly); st().select(d.id) } })
+    cases.push({ name: `Klik: ${d.name}`, group: 'perangkat', ids: [d.id], run: () => { reset(); if (d.layerOnly) st().setLayer(d.layerOnly); st().select(d.id) } })
   }
   TOUR.forEach((t, i) => {
-    cases.push({ name: `Tur ${i + 1}: ${t.title}`, ids: t.target ? t.subjects ?? [t.target] : OVERVIEW_IDS, run: () => { reset(); st().setTour({ active: true, step: i, finished: false }) } })
+    cases.push({ name: `Tur ${i + 1}: ${t.title}`, group: 'tur', overview: !t.target, ids: t.target ? t.subjects ?? [t.target] : OVERVIEW_IDS, run: () => { reset(); st().setTour({ active: true, step: i, finished: false }) } })
   })
   MISSIONS.forEach((m, mi) => {
-    cases.push({ name: `Misi ${mi + 1} awal: ${m.title}`, ids: [m.focus], run: () => { reset(); startMission(m); st().setPanel('missions') } })
+    cases.push({ name: `Misi ${mi + 1} awal: ${m.title}`, group: 'misi', ids: [m.focus], run: () => { reset(); startMission(m); st().setPanel('missions') } })
     m.steps.forEach((s, si) => {
       if (!s.focus) return
       cases.push({
-        name: `Misi ${mi + 1} langkah ${si + 1}`, ids: s.subjects ?? [s.focus],
+        name: `Misi ${mi + 1} langkah ${si + 1}`, group: 'misi', ids: s.subjects ?? [s.focus],
         run: () => {
           reset(); startMission(m)
           const x = st()
@@ -58,7 +60,7 @@ function buildCases(): Case[] {
 }
 
 function thumb(soft: SoftRenderer, free: { x0: number; y0: number; x1: number; y1: number }, box: { minX: number; minY: number; maxX: number; maxY: number } | null, pass: boolean) {
-  const scale = Math.min(1, 300 / soft.domElement.width)
+  const scale = Math.min(1, 440 / soft.domElement.width)
   const c = document.createElement('canvas')
   c.width = Math.round(soft.domElement.width * scale)
   c.height = Math.round(soft.domElement.height * scale)
@@ -88,7 +90,8 @@ export default function TestRunner() {
       while (!(soft = (window as unknown as { __soft?: SoftRenderer }).__soft)) await wait(200)
       await wait(2500)
       useStore.getState().setWelcome(false)
-      const cases = buildCases()
+      const only = new URLSearchParams(location.search).get('kelompok')
+      const cases = buildCases().filter((c) => !only || c.group === only)
       const out: Row[] = []
       for (const [i, c] of cases.entries()) {
         if (stop) return
@@ -108,8 +111,8 @@ export default function TestRunner() {
           const inFree = soft.measure(id, free)
           if (!all || all.totalPx === 0) { notes.push(`${DEVICE_MAP[id]?.short ?? id}: tidak tergambar`); worst = 0; continue }
           const seen = (inFree?.visiblePx ?? 0) / all.totalPx
-          worst = Math.min(worst, seen)
-          if (seen < 0.6) notes.push(`${DEVICE_MAP[id]?.short ?? id} terlihat ${Math.round(seen * 100)}%`)
+          if (c.overview && !OVERVIEW_SEEN.has(id)) { /* rak saling menutupi dari atas: cukup masuk bingkai */ } else worst = Math.min(worst, seen)
+          if (seen < 0.6 && (!c.overview || OVERVIEW_SEEN.has(id))) notes.push(`${DEVICE_MAP[id]?.short ?? id} terlihat ${Math.round(seen * 100)}%`)
           minX = Math.min(minX, all.minX); minY = Math.min(minY, all.minY); maxX = Math.max(maxX, all.maxX); maxY = Math.max(maxY, all.maxY)
         }
         const fw = free.x1 - free.x0

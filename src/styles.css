@@ -413,7 +413,7 @@ button.ru:hover { border-color: var(--orange); }
 /* ---------- halaman uji kamera (hanya mode uji) ---------- */
 .test-runner { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: #f4f5f7; color: #111; padding: 16px; font-size: 14px; }
 .test-runner h2 { margin: 0 0 6px; }
-.test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.test-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
 .test-grid figure { margin: 0; background: #fff; border: 2px solid #16a34a; border-radius: 10px; padding: 6px; }
 .test-grid figure.bad { border-color: #dc2626; }
 .test-grid img { width: 100%; display: block; border-radius: 6px; }

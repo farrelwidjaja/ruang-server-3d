@@ -11,7 +11,7 @@ export type CamMode = 'orbit' | 'walk'
 
 export interface FlyRequest { pos: V3; target: V3; nonce: number; instant?: boolean }
 /** Permintaan menyorot perangkat. ids null = tampilan menyeluruh. */
-export interface FocusRequest { ids: string[] | null; nonce: number; instant?: boolean }
+export interface FocusRequest { ids: string[] | null; nonce: number; instant?: boolean; prefer?: { pos: V3; target: V3 } }
 
 export interface MissionProgress { done: boolean; best: number; attempts: number }
 
@@ -58,7 +58,7 @@ interface State {
   togglePanel: (p: PanelId) => void
   setLayer: (l: Layer) => void
   flyTo: (pos: V3, target: V3, instant?: boolean) => void
-  focusOn: (ids: string | string[] | null, opts?: { instant?: boolean }) => void
+  focusOn: (ids: string | string[] | null, opts?: { instant?: boolean; prefer?: { pos: V3; target: V3 } }) => void
   setFaded: (ids: string[]) => void
   zoom: (dir: 1 | -1) => void
   setCamMode: (m: CamMode) => void
@@ -142,7 +142,7 @@ export const useStore = create<State>((set, get) => ({
   flyTo: (pos, target, instant) => set({ fly: { pos, target, nonce: Math.random(), instant }, camMode: 'orbit' }),
   focusOn: (ids, opts = {}) => {
     const list = ids === null ? null : (Array.isArray(ids) ? ids : [ids]).filter((i) => DEVICE_MAP[i])
-    set({ focus: { ids: list && list.length ? list : null, nonce: Math.random(), instant: opts.instant }, camMode: 'orbit' })
+    set({ focus: { ids: list && list.length ? list : null, nonce: Math.random(), instant: opts.instant, prefer: opts.prefer }, camMode: 'orbit' })
   },
   setFaded: (ids) => { const cur = get().faded; if (cur.length !== ids.length || cur.some((c, i) => c !== ids[i])) set({ faded: ids }) },
   zoom: (dir) => set({ zoomNonce: { dir, nonce: Math.random() } }),

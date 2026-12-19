@@ -85,7 +85,7 @@ export function Rack({ rack }: { rack: RackDef }) {
       {/* dua PDU vertikal di belakang (PDU rak A2 menjadi contoh yang bisa dipilih) */}
       <group name={rack.id === 'rak-a2' ? 'pdu' : undefined}>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * (RACK_W / 2 - 0.06), 1.0, -fz + 0.06]} rotation={[0, Math.PI, 0]}>
+        <mesh key={s} position={[s * (RACK_W / 2 - 0.07), 1.0, -fz - 0.012]} rotation={[0, Math.PI, 0]}>
           <boxGeometry args={[0.05, 1.7, 0.04]} />
           <meshStandardMaterial attach="material-0" color="#1f2328" />
           <meshStandardMaterial attach="material-1" color="#1f2328" />

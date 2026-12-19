@@ -107,7 +107,7 @@ export function CameraRig() {
         scene, fov: 50, W, H, free,
         ids: focusReq.ids ?? [],
         box: overview ? OVERVIEW_BOX : undefined,
-        prefer: overview ? OVERVIEW : undefined,
+        prefer: overview ? OVERVIEW : focusReq.prefer,
         fill: overview ? 0.94 : focusReq.ids!.length > 1 ? 0.8 : 0.62,
         avoid: !overview,
       })

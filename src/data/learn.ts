@@ -8,6 +8,8 @@ export interface TourStep {
   target: string | null
   /** Semua benda yang disebut narasi dan harus terlihat bersama. */
   subjects?: string[]
+  /** Arah pandang yang disukai untuk langkah ini. */
+  view?: { pos: [number, number, number]; target: [number, number, number] }
   layer: Layer
 }
 
@@ -47,6 +49,7 @@ export const TOUR: TourStep[] = [
     analogy: 'Seperti menghirup udara segar dari depan dan mengembuskan napas hangat ke belakang.',
     target: 'lorong-dingin',
     subjects: ['lorong-dingin', 'lorong-panas-a', 'lorong-panas-b'],
+    view: { pos: [3.2, 9.5, 0.6], target: [-1.15, 0, 0] },
     layer: 'cooling',
   },
   {
