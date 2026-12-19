@@ -143,6 +143,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const smallRacks = mode === 'full' && 0.6 * pxPerUnit < 22
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = DEVICES.filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
+    // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
+    .sort((a, b2) => (a.id === focus ? 1 : 0) - (b2.id === focus ? 1 : 0))
 
   return (
     <div className={`plan plan-${mode}`}>
