@@ -28,6 +28,7 @@ export function LabelTracker() {
   const v = useMemo(() => new THREE.Vector3(), [])
   const reserved = useRef<Rect[]>([])
   const frame = useRef(0)
+  const lastReserve = useRef(0)
   const ray = useMemo(() => new THREE.Raycaster(), [])
   const blockers = useRef<THREE.Mesh[]>([])
   const hidden = useRef<Set<string>>(new Set())
@@ -36,8 +37,11 @@ export function LabelTracker() {
     const rt = labelRuntime
     const W = size.width
     const H = size.height
-    if (frame.current++ % 20 === 0) {
-      // area tombol dan panel yang tidak boleh ditutupi label
+    frame.current++
+    const now = performance.now()
+    if (now - lastReserve.current > 300) {
+      lastReserve.current = now
+      // area tombol dan panel yang tidak boleh ditutupi label (diukur ulang tiap 0,3 detik, juga saat bingkai jarang digambar)
       const host = document.querySelector('.stage')?.getBoundingClientRect()
       reserved.current = Array.from(document.querySelectorAll<HTMLElement>('[data-reserve]')).map((el) => {
         const r = el.getBoundingClientRect()
@@ -191,7 +195,23 @@ export function LabelTracker() {
         if (chosen) break
       }
       if (!chosen && isFocus) {
-        // label yang sedang dipilih tetap tampil di posisi dasarnya (label lain menyingkir karena dipasang belakangan)
+        // label yang sedang dipilih: cari tempat kosong terdekat di mana saja di layar (layar sempit dengan panel terbuka)
+        const w = sz.w
+        const h = sz.h
+        let best = Infinity
+        for (let y = 6; y <= H - h - 6; y += 6) {
+          for (let x = 6; x <= W - w - 6; x += 6) {
+            const r = { x, y, w, h }
+            if (placed.some((p) => overlaps(r, p))) continue
+            const dx = Math.min(Math.max(it.ax, x), x + w) - it.ax
+            const dy = Math.min(Math.max(it.ay, y), y + h) - it.ay
+            const d = dx * dx + dy * dy
+            if (d < best) { best = d; chosen = r }
+          }
+        }
+      }
+      if (!chosen && isFocus) {
+        // tetap tidak ada tempat: label yang dipilih tampil di posisi dasarnya (label lain menyingkir karena dipasang belakangan)
         const w = sz.w
         const h = sz.h
         chosen = { x: Math.min(Math.max(it.ax - w / 2, 6), W - w - 6), y: Math.min(Math.max(it.ay - 16 - h, 6), H - h - 6), w, h }
