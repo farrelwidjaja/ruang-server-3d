@@ -29,6 +29,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const svg = useRef<SVGSVGElement>(null)
   const camG = useRef<SVGGElement>(null)
   const outText = useRef<SVGTextElement>(null)
+  const tools = useRef<HTMLDivElement>(null)
   const outRef = useRef<{ x: number; y: number; yAlt: number; w: number; h: number } | null>(null)
   // bagian denah yang terlihat dan ukuran segitiga kamera, dibaca oleh pembaru posisi kamera
   const visRef = useRef({ x0: VB.x, x1: VB.x + VB.w, y0: VB.y, y1: VB.y + VB.h, m: 0.3 })
@@ -178,6 +179,16 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const clampY = (y: number, h: number) => Math.min(cyView + visH / 2 - h / 2 - edge, Math.max(cyView - visH / 2 + h / 2 + edge, y))
   const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - edge, Math.max(cxView - visW / 2 + w / 2 + edge, x))
   const smallRacks = 0.6 * pxPerUnit < 28
+  // tombol zoom denah menempati pojok (kanan atas di denah penuh, kanan bawah di peta kecil): label tidak boleh di bawahnya
+  const tPx = { w: (tools.current?.offsetWidth ?? 112) + 12, h: (tools.current?.offsetHeight ?? 34) + 12 }
+  const ctl = {
+    w: tPx.w / Math.max(1, pxPerUnit), h: tPx.h / Math.max(1, pxPerUnit),
+    x: cxView + visW / 2 - tPx.w / Math.max(1, pxPerUnit) / 2,
+    y: mode === 'mini' ? cyView + visH / 2 - tPx.h / Math.max(1, pxPerUnit) / 2 : cyView - visH / 2 + tPx.h / Math.max(1, pxPerUnit) / 2,
+  }
+  const hitsCtl = (r: { x: number; y: number; w: number; h: number }) =>
+    Math.abs(r.x - ctl.x) < (r.w + ctl.w) / 2 && Math.abs(r.y - ctl.y) < (r.h + ctl.h) / 2
+  const awayFromCtl = (h: number) => (mode === 'mini' ? ctl.y - ctl.h / 2 - h / 2 - fs * 0.2 : ctl.y + ctl.h / 2 + h / 2 + fs * 0.2)
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = activeDevices(sc).filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
@@ -187,7 +198,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   type L = { key: string; x: number; y: number; w: number; h: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }
   const labels: L[] = []
   {
-    const placed: Array<{ x: number; y: number; w: number; h: number }> = []
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = [ctl]
     const pad = fs * 0.3
     const free = (r: { x: number; y: number; w: number; h: number }) => !placed.some((p) => r.x - r.w / 2 < p.x + p.w / 2 + pad && r.x + r.w / 2 + pad > p.x - p.w / 2 && r.y - r.h / 2 < p.y + p.h / 2 + pad && r.y + r.h / 2 + pad > p.y - p.h / 2)
     const sizeOf = (text: string, sub: string | undefined, f: number, inside?: boolean) => ({
@@ -229,6 +240,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       // label di dalam rak yang tidak muat utuh di bingkai tidak digambar, supaya tidak ada tulisan terpotong
       if (inside && (Math.abs(lx - cxView) > visW / 2 - sz.w / 2 || Math.abs(ly - cyView) > visH / 2 - sz.h / 2)) return
       const r = { x: lx, y: ly, ...sz }
+      if (!inside && hitsCtl(r)) r.y = awayFromCtl(sz.h)
       if (!isFocus && !free(r)) return
       placed.push(r)
       labels.push({ key: d.id, text, sub, status: inside && smallRacks ? 'normal' : st, fs: f, inside, focus: isFocus, ...r })
@@ -258,10 +270,18 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   // Ada dua tempat (bawah dan atas halaman); penanda kamera mendorongnya ke tempat yang kosong.
   const outW = (11 + 0.42) * fs * 0.64
   const outRight = cxView + visW / 2
-  const outside = outRight - ROOM.maxX < outW + fs ? null : {
-    x: Math.min(outRight - outW / 2 - edge, Math.max(ROOM.maxX + outW / 2 + fs * 0.3, 9.9)),
-    y: clampY(5.2, fs * 1.2), yAlt: clampY(-5.55, fs * 1.2), w: outW, h: fs * 1.2,
-  }
+  const outside = (() => {
+    if (outRight - ROOM.maxX < outW + fs) return null
+    const x = Math.min(outRight - outW / 2 - edge, Math.max(ROOM.maxX + outW / 2 + fs * 0.3, 9.9))
+    let y = clampY(5.2, fs * 1.2)
+    let yAlt = clampY(-5.55, fs * 1.2)
+    // tempat yang tertutup tombol zoom tidak dipakai
+    const hit = (yy: number) => hitsCtl({ x, y: yy, w: outW, h: fs * 1.2 })
+    if (hit(y)) y = yAlt
+    if (hit(yAlt)) yAlt = y
+    if (hit(y)) return null
+    return { x, y, yAlt, w: outW, h: fs * 1.2 }
+  })()
   outRef.current = outside
 
   return (
@@ -343,7 +363,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         )}
         {outside && <text ref={outText} x={outside.x} y={outside.y} fontSize={fs} stroke="#ffffff" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round" className="plan-area" textAnchor="middle" dominantBaseline="central">Luar gedung</text>}
       </svg>
-      <div className="plan-tools" data-reserve>
+      <div ref={tools} className="plan-tools" data-reserve>
         <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah" title={focus ? 'Perbesar denah ke perangkat yang dipilih' : 'Perbesar denah'}><Icon name="plus" size={18} /></button>
         <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1 / 1.4)} aria-label="Perkecil denah" title="Perkecil denah"><Icon name="minus" size={18} /></button>
         <button type="button" className="btn-icon-sm" onClick={() => setView(homeView())} aria-label="Tampilkan seluruh denah" title="Tampilkan seluruh denah"><Icon name="home" size={18} /></button>
