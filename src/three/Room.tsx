@@ -40,9 +40,20 @@ function WallPlane({ w, h, position, rotation }: { w: number; h: number; positio
 
 function FloorText({ tex, z }: { tex: THREE.Texture; z: number }) {
   const ref = useRef<THREE.Group>(null)
+  const mesh = useRef<THREE.Mesh>(null)
   useFrame(({ camera }) => {
     const g = ref.current
     if (!g) return
+    // tampak hampir lurus dari atas: tulisan lantai digambar paling atas supaya panah lapisan pendingin
+    // dan detektor asap di langit-langit tidak menutupinya
+    const top = camera.matrixWorld.elements[9] > 0.94
+    const m = mesh.current
+    if (m && (m.renderOrder === 5) !== top) {
+      m.renderOrder = top ? 5 : 0
+      const mat = m.material as THREE.MeshBasicMaterial
+      mat.depthTest = !top
+      mat.needsUpdate = true
+    }
     // tulisan lantai selalu tegak di layar: arah "atas" layar diproyeksikan ke lantai, lalu tulisan
     // diputar 180° bila atasnya berlawanan. Berlaku untuk sudut miring maupun tampak atas.
     const e = camera.matrixWorld.elements
@@ -53,7 +64,7 @@ function FloorText({ tex, z }: { tex: THREE.Texture; z: number }) {
   })
   return (
     <group ref={ref} position={[-1.15, 0.008, z]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} userData={{ noRay: true }}>
+      <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} userData={{ noRay: true }}>
         <planeGeometry args={[2.5, 0.39]} />
         <meshBasicMaterial map={tex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
