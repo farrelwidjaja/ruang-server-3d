@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useStore, isReduced } from '../state/store.ts'
 import { STANDBY_CRAC } from '../sim/model.ts'
@@ -75,7 +75,11 @@ export function Ups() {
   const sign = useMemo(() => signTexture(['UPS'], { bg: '#ff7a1a', fg: '#111111', w: 256, h: 96 }), [])
   const pct = useStore((s) => s.b.batteryPct)
   const onBattery = useStore((s) => s.scenario.power === 'pln-padam')
-  useEffect(() => { screen.draw(pct, onBattery) }, [pct, onBattery, screen])
+  const gl = useThree((s) => s.gl) as unknown as { invalidate?: () => void }
+  useEffect(() => {
+    screen.draw(pct, onBattery)
+    gl.invalidate?.() // perender uji (tanpa GPU) menggambar ulang segera supaya layar UPS sama dengan label
+  }, [pct, onBattery, screen, gl])
   return (
     <Selectable id="ups" position={[4.3, 0, -4.9]}>
       <HitBox id="ups" size={[1.15, 2.15, 0.9]} position={[0, 1.05, 0]} />
