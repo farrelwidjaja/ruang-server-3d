@@ -112,7 +112,8 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
   const pdir = pref ? new THREE.Vector3(pref.pos[0] - pref.target[0], pref.pos[1] - pref.target[1], pref.pos[2] - pref.target[2]).normalize() : new THREE.Vector3(0.45, 0.6, 0.66).normalize()
   const az0 = Math.atan2(pdir.x, pdir.z)
   // pandangan tegak dari atas (misalnya lorong) boleh hampir lurus ke bawah
-  const elMax = pdir.y > 0.97 ? 1.52 : 1.45
+  const topDown = pdir.y > 0.97
+  const elMax = topDown ? 1.52 : 1.45
   const el0 = THREE.MathUtils.clamp(Math.asin(pdir.y), 0.2, elMax)
 
   const cam = new THREE.PerspectiveCamera(a.fov, W / H, 0.1, 200)
@@ -234,7 +235,8 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
 
   let best: { pos: THREE.Vector3; fade: Set<string>; blocked: number; fg: number; score: number } | null = null
   let tried = 0
-  for (const c of a.avoid === false ? cands.slice(0, 1) : cands) {
+  // tampak atas tidak diputar mencari sudut lain: dari atas, rak tidak menutupi lantai lorong, dan arah utara tetap di atas layar
+  for (const c of a.avoid === false || topDown ? cands.slice(0, 1) : cands) {
     const dir = new THREE.Vector3(Math.sin(c.az) * Math.cos(c.el), Math.sin(c.el), Math.cos(c.az) * Math.cos(c.el))
     const r = evaluate(dir)
     tried++
