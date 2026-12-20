@@ -14,10 +14,6 @@ import { RACKS } from '../data/racks.ts'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const W = '[\\p{L}\\p{N}]'
-// sambungan yang salah bila potongan disambung tanpa spasi
-const BAD = [
-  new RegExp(`${W}$`, 'u'), new RegExp(`^${W}`, 'u'), // kata|kata
-]
 const SINGLE_OK = /^(?:[A-B][1-6]|U\d{1,2}|\d+U|\d+(?:[.,]\d+)?(?:kW|kWh|W|L|cm|m|px|ms|s|%|°C)|N\+1|3D|2D|404|CRAC\d?)$/
 
 function isInline(el: Element): boolean {
@@ -35,46 +31,74 @@ function hidden(el: Element) {
   return cs.display === 'none' || cs.visibility === 'hidden'
 }
 
-/** potongan teks dalam satu alur baris, dari kiri ke kanan */
-function runs(root: Element): string[][] {
-  const out: string[][] = []
-  const walk = (el: Element, cur: string[] | null) => {
+/**
+ * Teks per alur baris seperti yang dibaca alat pembaca teks dan pohon aksesibilitas:
+ * spasi di dalam teks biasa ikut terbaca, tetapi spasi yang berdiri sendiri di sebelah kotak inline-block
+ * (chip, lencana) dan spasi di tepi dalam kotak itu hilang. Setiap batas elemen dicatat supaya
+ * sambungan tanpa spasi di batas itu bisa diperiksa.
+ */
+type Run = { text: string; cuts: number[] }
+function isBox(n: Node | null): boolean {
+  if (!n || n.nodeType !== Node.ELEMENT_NODE) return false
+  const el = n as Element
+  if (el instanceof SVGElement) return false
+  return getComputedStyle(el).display.startsWith('inline-')
+}
+function runs(root: Element): Run[] {
+  const out: Run[] = []
+  let cur: Run | null = null
+  const start = () => { cur = { text: '', cuts: [] }; out.push(cur) }
+  const cut = () => { if (cur) cur.cuts.push(cur.text.length) }
+  const walk = (el: Element, box: boolean) => {
     if (hidden(el)) return
-    let run = cur
-    const start = () => { run = []; out.push(run) }
-    if (!run) start()
-    for (const n of Array.from(el.childNodes)) {
+    const kids = Array.from(el.childNodes)
+    kids.forEach((n, i) => {
       if (n.nodeType === Node.TEXT_NODE) {
-        const t = (n.textContent ?? '').trim()
-        if (t) run!.push(t)
+        let t = (n.textContent ?? '').replace(/\s+/g, ' ')
+        if (!t) return
+        const prev = kids[i - 1] ?? null
+        const next = kids[i + 1] ?? null
+        if (!t.trim()) {
+          // spasi yang berdiri sendiri: hilang bila menempel kotak inline-block atau tepi kotak
+          if (isBox(prev) || isBox(next) || (box && (!prev || !next))) return
+        } else {
+          if (box && !prev) t = t.trimStart()
+          if (box && !next) t = t.trimEnd()
+        }
+        if (!cur) start()
+        cur!.text += t
       } else if (n.nodeType === Node.ELEMENT_NODE) {
         const c = n as Element
         const tag = c.tagName.toLowerCase()
-        if (tag === 'script' || tag === 'style' || tag === 'canvas') continue
-        if (tag === 'svg' && !c.querySelector('text')) continue
-        if (tag === 'br') { start(); continue }
-        if (isInline(c)) walk(c, run)
-        else { walk(c, null); start() }
+        if (tag === 'script' || tag === 'style' || tag === 'canvas') return
+        if (tag === 'svg' && !c.querySelector('text')) return
+        if (tag === 'br') { start(); return }
+        if (isInline(c)) {
+          if (!cur) start()
+          cut(); walk(c, isBox(c)); cut()
+        } else { cur = null; walk(c, false); cur = null }
       }
-    }
+    })
   }
-  walk(root, null)
-  return out.filter((r) => r.length > 1)
+  walk(root, false)
+  return out.filter((r) => r.cuts.length && r.text.trim())
 }
 
-function joins(pieces: string[]): string[] {
+function joins(r: Run): string[] {
   const found: string[] = []
-  for (let i = 1; i < pieces.length; i++) {
-    const a = pieces[i - 1]
-    const b = pieces[i]
-    const tailA = a.split(/\s+/).pop() ?? ''
-    const headB = b.split(/\s+/)[0] ?? ''
+  const word = new RegExp(`${W}`, 'u')
+  for (const i of new Set(r.cuts)) {
+    if (i <= 0 || i >= r.text.length) continue
+    const a = r.text[i - 1]
+    const b = r.text[i]
+    const tailA = r.text.slice(0, i).split(' ').pop() ?? ''
+    const headB = r.text.slice(i).split(' ')[0] ?? ''
     const glued = tailA + headB
-    const wordWord = BAD[0].test(a) && (BAD[1].test(b) || b.startsWith('('))
-    const opJoin = (/[×−=+:,]$/.test(a) && new RegExp(`^${W}`, 'u').test(b)) || (BAD[0].test(a) && /^[×=]/.test(b))
+    const wordWord = word.test(a) && (word.test(b) || b === '(')
+    const opJoin = (/[×−=+:,]/.test(a) && word.test(b)) || (word.test(a) && /[×=]/.test(b))
     // tanda baca langsung disambung huruf, contoh "terjadi?Listrik" atau "rak:Generator"
-    const punctJoin = /[?!.;:,)]$/.test(a) && new RegExp(`^${W}`, 'u').test(b) && !/\d[.,]$/.test(a)
-    if ((wordWord || opJoin || punctJoin) && !SINGLE_OK.test(glued)) found.push(`${tailA}|${headB}  ←  "${pieces.join('').slice(0, 90)}"`)
+    const punctJoin = /[?!.;:,)]/.test(a) && word.test(b) && !/\d[.,]$/.test(tailA)
+    if ((wordWord || opJoin || punctJoin) && !SINGLE_OK.test(glued)) found.push(`${tailA}|${headB}  ←  "${r.text.trim().slice(0, 90)}"`)
   }
   return found
 }

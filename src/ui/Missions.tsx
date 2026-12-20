@@ -169,9 +169,8 @@ function MissionRunner({ mission }: { mission: Mission }) {
       {stepIdx === 0 && <p className="situation"><Icon name="warn" size={18} /> {mission.intro(b)}</p>}
       {mission.layer === 'power' && <PowerChain compact />}
       <h3 ref={heading} tabIndex={-1} className="question">
-        <span className={`qkind qkind-${step.kind}`}>{step.kind === 'prediksi' ? 'Prediksi' : 'Tindakan'}</span>
-        {step.kind === 'prediksi' ? 'Menurutmu apa yang terjadi? ' : 'Apa langkah yang benar? '}
-        <span className="qtext">{q}</span>
+        <span className={`qkind qkind-${step.kind}`}>{step.kind === 'prediksi' ? 'Prediksi' : 'Tindakan'}</span>{' '}
+        {`${step.kind === 'prediksi' ? 'Menurutmu apa yang terjadi?' : 'Apa langkah yang benar?'} ${q}`}
       </h3>
       <div className="options" role="group" aria-label="Pilihan jawaban">
         {options.map((o, i) => {

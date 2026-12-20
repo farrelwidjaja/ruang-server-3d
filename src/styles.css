@@ -285,7 +285,7 @@ button.ru:hover { border-color: var(--orange); }
 .progress-line { font-size: 16px; }
 .situation { display: flex; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 192, 67, 0.12); font-weight: 600; }
 .question { font-size: 17px !important; color: var(--text) !important; line-height: 1.4; outline: none; }
-.qkind { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 6px; font-size: 13px; background: var(--orange); color: #111; vertical-align: 2px; }
+.qkind { display: inline; margin-right: 4px; line-height: 1.9; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 1px 8px; border-radius: 6px; font-size: 13px; background: var(--orange); color: #111; vertical-align: 2px; }
 .qkind-tindakan { background: #7dd3fc; }
 .options { display: grid; gap: 8px; margin: 10px 0; }
 .option { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); text-align: left; cursor: pointer; font-size: 15.5px; }
@@ -494,6 +494,6 @@ button.ru:hover { border-color: var(--orange); }
 .feedback-area { scroll-margin-top: 56px; }
 .text-audit { position: fixed; right: 8px; top: 70px; z-index: 100; width: min(520px, 90vw); max-height: 80vh; overflow: auto; background: #fff; color: #111; padding: 12px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 .text-audit li { margin-bottom: 6px; }
-/* label pendek di awal kalimat (mis. "Perumpamaannya:") berdiri sebagai potongan teks sendiri, supaya
-   pembaca layar dan alat salin teks tetap memberi spasi sebelum kata berikutnya */
-.lead { display: inline-block; }
+/* label pendek di awal kalimat (mis. "Perumpamaannya:") tetap satu alur dengan teks sesudahnya, jadi spasi
+   di antaranya ikut terbaca oleh pembaca layar dan alat salin teks */
+.lead { display: inline; }
