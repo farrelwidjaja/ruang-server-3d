@@ -8,7 +8,7 @@ import { useStore } from '../state/store.ts'
 type Rect = { x: number; y: number; w: number; h: number }
 
 /** Letak tulisan lantai di lorong (sumbu z), sama dengan di Room.tsx. */
-const FLOOR_SIGN_Z = [0, -2.7, 2.7]
+const FLOOR_SIGN_Z = [0, -2.6, 2.6]
 const overlaps = (a: Rect, b: Rect, pad = 3) =>
   a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
 

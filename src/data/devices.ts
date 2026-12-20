@@ -222,7 +222,7 @@ export const DEVICES: Device[] = [
   },
   {
     id: 'lorong-panas-a', name: 'Lorong Panas Utara', short: 'Lorong Panas', kind: 'aisle-hot',
-    anchor: [-1.15, 0.15, -2.2], plan: [-1.15, -2.35, 2.8, 1.2], priority: 2,
+    anchor: [-1.15, 0.15, -2.92], plan: [-1.15, -2.35, 2.8, 1.2], priority: 2,
     view: { pos: [1.4, 1.8, -2.35], target: [-1.6, 0.9, -2.0] },
     keywords: ['lorong panas', 'hot aisle', 'udara panas', 'lorong'],
     what: 'Lorong di belakang Baris A. Server membuang udara panas ke sini, lalu udara panas naik dan ditarik kembali oleh AC.',
@@ -231,7 +231,7 @@ export const DEVICES: Device[] = [
   },
   {
     id: 'lorong-panas-b', name: 'Lorong Panas Selatan', short: 'Lorong Panas', kind: 'aisle-hot',
-    anchor: [-1.15, 0.15, 2.2], plan: [-1.15, 2.35, 2.8, 1.2], priority: 2,
+    anchor: [-1.15, 0.15, 2.92], plan: [-1.15, 2.35, 2.8, 1.2], priority: 2,
     view: { pos: [1.4, 1.8, 2.35], target: [-1.6, 0.9, 2.0] },
     keywords: ['lorong panas', 'hot aisle', 'udara panas', 'lorong'],
     what: 'Lorong di belakang Baris B. Sama seperti lorong panas utara, udara panas keluar dari belakang rak ke sini.',

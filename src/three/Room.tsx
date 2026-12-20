@@ -100,7 +100,7 @@ export function Room() {
       </mesh>
       {/* tulisan besar di lantai lorong: berputar menghadap kamera supaya selalu terbaca, tidak terbalik */}
       <FloorText tex={coldText} z={0} />
-      {[-2.7, 2.7].map((z) => <FloorText key={z} tex={hotText} z={z} />)}
+      {[-2.6, 2.6].map((z) => <FloorText key={z} tex={hotText} z={z} />)}
       {/* panah arah di lantai menuju lorong */}
       {[0.6, 1.3].map((x) => (
         <mesh key={x} rotation={[-Math.PI / 2, 0, Math.PI / 2]} position={[x + 0.6, 0.006, 0]}>
