@@ -53,20 +53,26 @@ export function perforatedTileTexture(repeat: [number, number]) {
 }
 
 export function floorTextTexture(text: string, sub: string, tone: 'cold' | 'hot') {
-  const { c, g } = canvas(1024, 160)
+  // papan 2,5 × 0,5 m: keterangan kecil dibuat cukup besar supaya tetap terbaca dari tampak atas
+  const { c, g } = canvas(1024, 204)
   const bg = tone === 'cold' ? '#1d5fae' : '#c2410c'
   g.fillStyle = bg
   g.globalAlpha = 0.92
-  roundRect(g, 4, 4, 1016, 152, 20)
+  roundRect(g, 4, 4, 1016, 196, 22)
   g.fill()
   g.globalAlpha = 1
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.font = `800 62px ${FONT}`
-  g.fillText(text, 512, 62)
-  g.font = `600 38px ${FONT}`
-  g.fillText(sub, 512, 122)
+  // huruf diperkecil bila tulisan lebih lebar dari papan, supaya tidak terpotong di tepi
+  const fit = (t: string, weight: number, px: number, y: number) => {
+    let size = px
+    g.font = `${weight} ${size}px ${FONT}`
+    while (g.measureText(t).width > 972 && size > 24) { size -= 2; g.font = `${weight} ${size}px ${FONT}` }
+    g.fillText(t, 512, y)
+  }
+  fit(text, 800, 66, 70)
+  fit(sub, 600, 50, 148)
   return tex(c, { aniso: 8 })
 }
 

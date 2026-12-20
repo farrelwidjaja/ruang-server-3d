@@ -126,7 +126,7 @@ export function LabelTracker() {
     if (camera.position.y > 0.6) {
       for (const z of FLOOR_SIGN_Z) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, ok = true
-        for (const [dx, dz] of [[-1.2, -0.19], [1.2, -0.19], [-1.2, 0.19], [1.2, 0.19]]) {
+        for (const [dx, dz] of [[-1.25, -0.25], [1.25, -0.25], [-1.25, 0.25], [1.25, 0.25]]) {
           v.set(-1.15 + dx, 0.01, z + dz).project(camera)
           if (v.z >= 1) { ok = false; break }
           const sx = ((v.x + 1) / 2) * W
