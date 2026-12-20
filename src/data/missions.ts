@@ -58,7 +58,7 @@ export const MISSIONS: Mission[] = [
           'Ada perangkat yang tugasnya menjaga server tetap hidup tanpa jeda saat listrik padam.',
           'Perangkat itu adalah UPS, baterai raksasa di sudut utara ruangan.',
         ],
-        explain: (b) => `Benar. UPS selalu tersambung di antara listrik dan server, jadi saat PLN padam baterainya langsung mengambil alih. Tapi dengan beban ${fmt1(b.upsLoadKw)} kW, baterai penuh hanya bertahan sekitar ${b.fullBatteryMinutes} menit.`,
+        explain: (b) => `Benar. UPS selalu tersambung di antara listrik dan server, jadi saat PLN padam baterainya langsung mengambil alih. Tapi dengan beban ${fmt1(b.upsLoadKw)} kW, baterai penuh hanya bertahan sekitar ${b.fullBatteryMinutes} menit. Waktu di simulasi ini dipercepat, jadi angka baterai di label UPS turun jauh lebih cepat dari itu.`,
       },
       {
         kind: 'prediksi',
