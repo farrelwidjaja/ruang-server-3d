@@ -15,6 +15,7 @@ import { MISSIONS } from './data/missions.ts'
 import { TEST_3D, TEST_RUN } from './lib/testMode.ts'
 
 const TestRunner = lazy(() => import('./ui/TestRunner.tsx'))
+const TextAudit = lazy(() => import('./ui/TextAudit.tsx'))
 const Scene = lazy(() => import('./three/Scene.tsx').then((m) => ({ default: m.Scene })))
 
 function hasWebGL() {
@@ -158,6 +159,7 @@ export function App() {
       </aside>
       <Welcome />
       {TEST_3D && TEST_RUN === 'kamera' && <Suspense fallback={null}><TestRunner /></Suspense>}
+      {TEST_3D && TEST_RUN === 'teks' && <Suspense fallback={null}><TextAudit /></Suspense>}
     </div>
   )
 }
