@@ -121,6 +121,7 @@ export function LabelTracker() {
     const rowFar: Record<string, boolean> = {}
     for (const e of rt.entries) if (e.rowGroup) rowFar[e.rowGroup] = camera.position.distanceTo(new THREE.Vector3(...e.anchor)) > ROW_FAR
     const placed: Rect[] = [...reserved.current]
+    const signs: Rect[] = []
     // tulisan besar di lantai lorong (LORONG DINGIN / LORONG PANAS) dianggap terisi, supaya label tidak menutupinya
     if (camera.position.y > 0.6) {
       for (const z of FLOOR_SIGN_Z) {
@@ -133,7 +134,10 @@ export function LabelTracker() {
           x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
         }
         // hanya bila tulisannya cukup besar untuk dibaca dan masih di layar
-        if (ok && x1 - x0 > 60 && x1 > 0 && x0 < W && y1 > 0 && y0 < H) placed.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+        if (ok && x1 - x0 > 60 && x1 > 0 && x0 < W && y1 > 0 && y0 < H) {
+          placed.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+          signs.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+        }
       }
     }
     for (const it of items) {
@@ -156,18 +160,33 @@ export function LabelTracker() {
       }
       let chosen: Rect | null = null
       let short = false
-      for (const useShort of [false, true]) {
-        const w = useShort ? sz.ws : sz.w
-        const h = useShort ? sz.hs : sz.h
-        const cands: Array<[number, number]> = []
-        for (let lvl = 0; lvl < 3; lvl++) {
-          const y = it.ay - 16 - h - lvl * (h + 6)
-          cands.push([it.ax - w / 2, y], [it.ax + 10, y], [it.ax - w - 10, y])
+      // garis penunjuk juga sebaiknya tidak melintasi tulisan lantai; bila tidak ada tempat lain, baru boleh
+      const crossesSign = (r: Rect) => {
+        if (!signs.length) return false
+        const bx = Math.min(Math.max(it.ax, r.x + 6), r.x + r.w - 6)
+        const by = it.ay < r.y ? r.y : it.ay > r.y + r.h ? r.y + r.h : r.y + r.h / 2
+        for (let k = 1; k < 16; k++) {
+          const px = it.ax + ((bx - it.ax) * k) / 16
+          const py = it.ay + ((by - it.ay) * k) / 16
+          if (signs.some((g) => px > g.x + 2 && px < g.x + g.w - 2 && py > g.y + 1 && py < g.y + g.h - 1)) return true
         }
-        cands.push([it.ax - w / 2, it.ay + 16], [it.ax + 14, it.ay - h / 2], [it.ax - w - 14, it.ay - h / 2])
-        for (const [x, y] of cands) {
-          const r = { x: Math.min(Math.max(x, 6), W - w - 6), y: Math.min(Math.max(y, 6), H - h - 6), w, h }
-          if (!placed.some((p) => overlaps(r, p))) { chosen = r; short = useShort; break }
+        return false
+      }
+      for (const strict of [true, false]) {
+        for (const useShort of [false, true]) {
+          const w = useShort ? sz.ws : sz.w
+          const h = useShort ? sz.hs : sz.h
+          const cands: Array<[number, number]> = []
+          for (let lvl = 0; lvl < 3; lvl++) {
+            const y = it.ay - 16 - h - lvl * (h + 6)
+            cands.push([it.ax - w / 2, y], [it.ax + 10, y], [it.ax - w - 10, y])
+          }
+          cands.push([it.ax - w / 2, it.ay + 16], [it.ax + 14, it.ay - h / 2], [it.ax - w - 14, it.ay - h / 2])
+          for (const [x, y] of cands) {
+            const r = { x: Math.min(Math.max(x, 6), W - w - 6), y: Math.min(Math.max(y, 6), H - h - 6), w, h }
+            if (!placed.some((p) => overlaps(r, p)) && (!strict || !crossesSign(r))) { chosen = r; short = useShort; break }
+          }
+          if (chosen) break
         }
         if (chosen) break
       }
