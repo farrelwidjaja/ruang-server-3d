@@ -8,6 +8,7 @@ import { PowerChain } from './PowerChain.tsx'
 import { Icon } from './icons.tsx'
 import { LAYERS } from './Panels.tsx'
 import { walkInput, walkState } from '../three/walk.ts'
+import { spaced } from './text.tsx'
 
 const NAV: Array<[PanelId, string, string]> = [
   ['missions', 'Misi', 'flag'],
@@ -43,11 +44,11 @@ export function TopBar() {
       <Search />{' '}
       <button type="button" className="btn btn-primary tour-btn" onClick={startTour}><Icon name="play" size={18} /> Mulai tur</button>{' '}
       <nav className={`nav ${menu ? 'is-open' : ''}`} aria-label="Menu utama">
-        {NAV.map(([id, label, icon]) => (
+        {spaced(NAV.map(([id, label, icon]) => (
           <button key={id} type="button" className={`nav-btn ${panel === id ? 'is-on' : ''}`} aria-pressed={panel === id} onClick={() => { togglePanel(id); setMenu(false) }}>
             <Icon name={icon} size={18} /> {label}
           </button>
-        ))}
+        )))}
       </nav>{' '}
       <button type="button" className="btn menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={18} /> Menu</button>
     </header>
@@ -102,19 +103,19 @@ function Search() {
         <div className="search-pop">
           {hits.length > 0 ? (
             <ul id="hasil-cari" role="listbox" aria-label="Hasil pencarian">
-              {hits.map((h, i) => (
+              {spaced(hits.map((h, i) => (
                 <li key={h.device.id} id={`hasil-${h.device.id}`} role="option" aria-selected={i === active} className={i === active ? 'is-active' : ''}
                   onPointerDown={(e) => { e.preventDefault(); choose(h.device.id) }}>
                   <strong>{h.device.name}</strong>
                 </li>
-              ))}
+              )))}
             </ul>
           ) : (
             <div className="no-hit" role="status">
               <p>{`Tidak ada perangkat yang cocok dengan “${q}”.`}</p>{' '}
               <p>Coba kata ini:</p>{' '}
               <div className="chips">
-                {suggest(q).map((s) => <button key={s} type="button" className="chip" onClick={() => { setQ(s); setActive(0); input.current?.focus() }}>{s}</button>)}
+                {spaced(suggest(q).map((s) => <button key={s} type="button" className="chip" onClick={() => { setQ(s); setActive(0); input.current?.focus() }}>{s}</button>))}
               </div>
             </div>
           )}
@@ -172,11 +173,11 @@ export function LayerBar() {
       </button>{' '}
       {open && (
         <div className="layer-menu" role="radiogroup" aria-label="Pilih lapisan">
-          {LAYERS.map(([id, label, icon]) => (
+          {spaced(LAYERS.map(([id, label, icon]) => (
             <button key={id} type="button" role="radio" aria-checked={layer === id} className={`layer-opt ${layer === id ? 'is-on' : ''}`} onClick={() => { setLayer(id); setOpen(false) }}>
               <Icon name={icon} size={18} /> {label}
             </button>
-          ))}
+          )))}
         </div>
       )}{' '}
       <LayerCard />
@@ -236,9 +237,9 @@ function LayerCard() {
       )}{' '}
       {layer === 'heat' && (
         <>
-          <p className="lc-title"><Icon name="heat" size={18} /> Peta suhu</p>
+          <p className="lc-title"><Icon name="heat" size={18} /> Peta suhu</p>{' '}
           <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-          <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>{' '}
+          <div className="heat-ticks">{spaced(HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>))}</div>{' '}
           <p>{`Lorong dingin sekarang ${fmt1(b.coldAisle)}°C, lorong panas ${fmt1(b.hotAisle)}°C. Batas aman udara masuk server: 27°C.`}</p>
         </>
       )}
@@ -274,9 +275,9 @@ export function TourCard() {
     <section className="tour-card" data-reserve role="dialog" aria-modal="false" aria-labelledby="tour-title">
       <p className="tour-step">{`Langkah ${tour.step + 1} dari ${TOUR.length}`}</p>{' '}
       <div className="tour-progress" role="progressbar" aria-label="Kemajuan tur" aria-valuemin={1} aria-valuemax={TOUR.length} aria-valuenow={tour.step + 1}>
-        {TOUR.map((t, i) => (
+        {spaced(TOUR.map((t, i) => (
           <button key={i} type="button" className={`tour-dot ${i < tour.step ? 'is-done' : i === tour.step ? 'is-now' : ''}`} onClick={() => setTour({ step: i })} aria-label={`Ke langkah ${i + 1}: ${t.title}`} title={`Langkah ${i + 1}: ${t.title}`} />
-        ))}
+        )))}
       </div>{' '}
       <h2 id="tour-title" ref={head} tabIndex={-1}>{step.title}</h2>{' '}
       <p>{step.body}</p>{' '}

@@ -5,6 +5,7 @@ import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
 import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX, HEAT_TICKS } from '../sim/heat.ts'
 import { fmt2 } from '../sim/model.ts'
+import { spaced } from './text.tsx'
 
 const GROUPS: Array<[string, DeviceKind[]]> = [
   ['Rak server', ['rack']],
@@ -26,11 +27,11 @@ export function DeviceList() {
         <span className="dev-icon"><Icon name="list" size={26} /></span>{' '}
         <div><h2 id="panel-title">Daftar perangkat</h2>{' '}<p className="sub">Isi ruangan dalam bentuk teks. Pilih untuk terbang ke perangkatnya.</p></div>
       </header>{' '}
-      {GROUPS.map(([title, kinds]) => (
+      {spaced(GROUPS.map(([title, kinds]) => (
         <section key={title}>
           <h3>{title}</h3>{' '}
           <ul className="dev-list">
-            {activeDevices(sc).filter((d) => kinds.includes(d.kind)).map((d) => {
+            {spaced(activeDevices(sc).filter((d) => kinds.includes(d.kind)).map((d) => {
               const rs = b.racks[d.id]
               return (
                 <li key={d.id}>
@@ -41,10 +42,10 @@ export function DeviceList() {
                   </button>
                 </li>
               )
-            })}
+            }))}
           </ul>
         </section>
-      ))}
+      )))}
     </div>
   )
 }
@@ -68,15 +69,15 @@ export function Legend() {
         <h3>Lapisan</h3>{' '}
         <ul className="legend">
           <li><span className="sw sw-power" /> <strong className="lead">Listrik:</strong> garis kuning dengan panah bergerak = aliran listrik PLN → UPS → PDU → Rak. Hijau = listrik dari baterai UPS. Abu-abu putus-putus = jalur tidak dipakai. Tanda silang merah = jalur terputus.</li>{' '}
-          <li><span className="sw sw-cold" /> <strong className="lead">Pendingin:</strong> biru = udara dingin dari AC ke lorong dingin dan depan rak. <span className="sw sw-hot" /> Merah-oranye = udara panas dari belakang rak kembali ke AC.</li>{' '}
+          <li><span className="sw sw-cold" /> <span className="sw sw-hot" /> <strong className="lead">Pendingin:</strong> biru = udara dingin dari AC ke lorong dingin dan depan rak. Merah-oranye = udara panas dari belakang rak kembali ke AC.</li>{' '}
           <li><span className="sw sw-net" /> <strong className="lead">Jaringan:</strong> kuning = kabel ke Switch Utama 1, biru muda = kabel ke Switch Utama 2, ungu = kabel antar-switch utama.</li>{' '}
           <li><span className="sw sw-sec" /> <strong className="lead">Keamanan:</strong> kerucut oranye tipis = area pantauan CCTV; cincin oranye = detektor asap, pembaca kartu, dan pemadam gas.</li>
         </ul>
       </section>{' '}
       <section>
-        <h3>Peta suhu</h3>
+        <h3>Peta suhu</h3>{' '}
         <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-        <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>
+        <div className="heat-ticks">{spaced(HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>))}</div>
       </section>{' '}
       <section>
         <h3>Penanda lain</h3>{' '}
@@ -105,17 +106,17 @@ export function Settings() {
       </header>{' '}
       <label className="switch-row">
         <input type="checkbox" checked={reduced} onChange={(e) => s.setReducedMotion(e.target.checked)} />
-        <span><strong>Kurangi gerakan</strong><br />Kamera pindah langsung tanpa terbang, lampu berhenti berkedip, aliran tidak bergerak.{sys && ' Perangkatmu juga meminta gerakan dikurangi, jadi ini sudah aktif otomatis.'}</span>
+        <span><strong>Kurangi gerakan</strong><br />{' '}Kamera pindah langsung tanpa terbang, lampu berhenti berkedip, aliran tidak bergerak.{sys && ' Perangkatmu juga meminta gerakan dikurangi, jadi ini sudah aktif otomatis.'}</span>
       </label>{' '}
       <label className="switch-row">
         <input type="checkbox" checked={sound} onChange={(e) => s.setSound(e.target.checked)} />
-        <span><strong>Suara</strong><br />Bunyi pendek saat menjawab misi dan kuis. Mati kecuali kamu nyalakan.</span>
+        <span><strong>Suara</strong><br />{' '}Bunyi pendek saat menjawab misi dan kuis. Mati kecuali kamu nyalakan.</span>
       </label>{' '}
       <fieldset className="radio-group">
         <legend>Kualitas gambar 3D</legend>{' '}
-        {q.map(([v, label]) => (
+        {spaced(q.map(([v, label]) => (
           <label key={v}><input type="radio" name="kualitas" value={v} checked={quality === v} onChange={() => s.setQuality(v)} /> {label}</label>
-        ))}{' '}
+        )))}{' '}
         <p className="hint">Rendah: tanpa bayangan dan resolusi lebih kecil, cocok untuk ponsel lama. Tinggi: bayangan lembut, cocok untuk komputer.</p>
       </fieldset>
     </div>

@@ -6,6 +6,7 @@ import { RackView, CapBar } from './DevicePanel.tsx'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
 import { DEVICE_MAP } from '../data/devices.ts'
+import { spaced } from './text.tsx'
 
 const ADDABLE: UnitTypeId[] = ['srv1', 'srv2', 'sto2']
 
@@ -140,14 +141,14 @@ export function SandboxPanel() {
         </select>
       </label>{' '}
       <div className="btn-grid">
-        {ADDABLE.map((t) => {
+        {spaced(ADDABLE.map((t) => {
           const full = findSlot(units, UNIT_TYPES[t].size) === null
           return (
             <button key={t} type="button" className="btn" onClick={() => add(t)} disabled={full} aria-describedby={full ? `alasan-${t}` : undefined}>
               <Icon name="plus" size={18} />{` Tambah ${UNIT_TYPES[t].label} (${fmt2(UNIT_TYPES[t].kw)} kW, ${UNIT_TYPES[t].size}U)`}
             </button>
           )
-        })}{' '}
+        }))}{' '}
         <button type="button" className="btn btn-ghost" onClick={removeLast} disabled={!extra.length}><Icon name="minus" size={18} /> Lepas yang terakhir ditambah</button>{' '}
         <button type="button" className="btn btn-ghost" onClick={resetAll}><Icon name="reset" size={18} /> Kembalikan semua rak</button>
       </div>{' '}
@@ -174,11 +175,11 @@ export function SandboxPanel() {
       <section aria-live="polite" className="sb-status">
         <h3>Peringatan seluruh ruangan</h3>{' '}
         {room.length === 0 ? <p className="all-ok"><StatusText status="normal" />{' '}<span>Tidak ada gangguan di rak mana pun, UPS, maupun pendingin.</span></p> : (
-          <ul className="alerts">{room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>)}</ul>
+          <ul className="alerts">{spaced(room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>))}</ul>
         )}{' '}
         <h3>{`Rak terpilih: ${rackName}`}</h3>{' '}
         {warnings.length === 0 ? <p className="all-ok"><StatusText status="normal" />{' '}<span>{`${rackName} masih dalam batas aman.`}</span></p> : (
-          <ul className="alerts">{warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>)}</ul>
+          <ul className="alerts">{spaced(warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>))}</ul>
         )}
       </section>{' '}
       <RackView rack={rack} compact />

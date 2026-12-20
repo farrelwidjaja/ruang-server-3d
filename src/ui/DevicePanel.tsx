@@ -1,6 +1,7 @@
 import { useStore } from '../state/store.ts'
 import { DEVICE_MAP, KIND_ICON } from '../data/devices.ts'
 import { ALL_RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, UNIT_KIND_STYLE, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
+import { spaced } from './text.tsx'
 import {
   rackUnits, unitDown, rackNetwork, fmt1, fmt2, CRAC_CAPACITY_KW, UPS_CAPACITY_KW, GENERATOR_KW, GENERATOR_TANK_L, GENERATOR_FUEL_PCT,
   STANDBY_CRAC, type Building, type Scenario, type Status,
@@ -128,7 +129,7 @@ export function DevicePanel() {
         </div>
       </header>{' '}
       {rack && rs && rs.notes.length > 0 && (
-        <ul className="notes">{rs.notes.map((n) => <li key={n}><Icon name={rs.status === 'gangguan' ? 'stop' : 'warn'} size={16} /> {n}</li>)}</ul>
+        <ul className="notes">{spaced(rs.notes.map((n) => <li key={n}><Icon name={rs.status === 'gangguan' ? 'stop' : 'warn'} size={16} /> {n}</li>))}</ul>
       )}{' '}
       <section className="explain">
         <h3>Fungsinya apa?</h3>{' '}
@@ -145,9 +146,9 @@ export function DevicePanel() {
       <section>
         <h3>Angka penting</h3>{' '}
         <dl className="metrics">
-          {deviceMetrics(id, b, sc).map(([k, v]) => (
+          {spaced(deviceMetrics(id, b, sc).map(([k, v]) => (
             <div key={k}><dt>{k}</dt>{' '}<dd>{v}</dd></div>
-          ))}
+          )))}
         </dl>
       </section>{' '}
       <section className="broken">
@@ -196,7 +197,7 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
       </div>{' '}
       <p className="hint">{`Klik satu unit untuk melihat penjelasannya. Di belakang rak ada dua PDU (jalur A dan B), masing-masing menanggung sekitar ${fmt2(rs.kw / 2)} kW.`}</p>{' '}
       <ol className="rack-units" aria-label={`Isi ${rack.name} dari atas ke bawah`}>
-        {rows.map((row) => {
+        {spaced(rows.map((row) => {
           if (row.kind === 'empty') {
             const n = row.top - row.bottom + 1
             return (
@@ -219,19 +220,19 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
                 aria-pressed={selectedUnit === row.unit.id}
               >
                 <span className="ru-band" style={{ background: UNIT_KIND_STYLE[t.kind].color }} aria-hidden="true" />
-                <span className="ru-u">{`U${t.size > 1 ? `${row.unit.bottom}–${top}` : top}`}</span>
+                <span className="ru-u">{`U${t.size > 1 ? `${row.unit.bottom}–${top}` : top}`}</span>{' '}
                 <Icon name={UNIT_KIND_STYLE[t.kind].icon} size={15} />
                 <span className="ru-name">{row.unit.name}</span>{' '}
                 <StatusText status={st} compact />
               </button>
             </li>
           )
-        })}
+        }))}
       </ol>{' '}
       <ul className="unit-legend" aria-label="Arti warna pita unit">
-        {(['server', 'switch', 'storage', 'panel'] as const).map((k) => (
+        {spaced((['server', 'switch', 'storage', 'panel'] as const).map((k) => (
           <li key={k}><span className="ru-band" style={{ background: UNIT_KIND_STYLE[k].color }} aria-hidden="true" /><Icon name={UNIT_KIND_STYLE[k].icon} size={14} /> {UNIT_KIND_STYLE[k].word}</li>
-        ))}
+        )))}
       </ul>{' '}
       {sel && !compact && <UnitDetail rack={rack} unit={sel} />}
     </section>

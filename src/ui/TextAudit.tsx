@@ -243,7 +243,7 @@ export default function TextAudit() {
       <h2>Pemeriksaan teks otomatis</h2>{' '}
       <p><strong id="audit-status">{status}</strong></p>{' '}
       {done && probeOut.length > 0 && <pre className="audit-probe">{probeOut.join('\n')}</pre>}{' '}
-      {done && (rows.length ? <ol>{rows.map(([k, v]) => <li key={k}><code>{k}</code><br /><small>{v.slice(0, 3).join(', ')}{' '}{v.length > 3 ? ` dan ${v.length - 3} lainnya` : ''}</small></li>)}</ol> : <p>Temuan: tidak ada</p>)}
+      {done && (rows.length ? <ol>{rows.map(([k, v]) => <li key={k}><code>{k}</code>{' '}<br /><small>{v.slice(0, 3).join(', ')}{' '}{v.length > 3 ? ` dan ${v.length - 3} lainnya` : ''}</small></li>)}</ol> : <p>Temuan: tidak ada</p>)}
     </section>
   )
 }

@@ -3,6 +3,7 @@ import { useStore } from '../state/store.ts'
 import { buildLabels, type LabelEntry } from './labels.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
+import { spaced } from './text.tsx'
 
 /** Data bersama antara lapisan label (DOM) dan pelacak di dalam kanvas 3D. */
 export const labelRuntime = {
@@ -55,7 +56,7 @@ export function LabelLayer() {
           </g>
         ))}
       </svg>
-      {entries.map((e) => (
+      {spaced(entries.map((e) => (
         <div
           key={e.id}
           ref={(el) => { if (el) labelRuntime.els.set(e.id, el); else labelRuntime.els.delete(e.id) }}
@@ -67,7 +68,7 @@ export function LabelLayer() {
           {e.status && e.status !== 'normal' && <StatusText status={e.status} compact />}{' '}
           {e.detail && <span className="tag-detail">{e.detail}</span>}
         </div>
-      ))}
+      )))}
     </div>
   )
 }

@@ -66,7 +66,7 @@ function startsWithSpace(n: ts.Node): boolean {
   return first !== null && /^\s/.test(first)
 }
 
-type Hit = { file: string; line: number; a: string; b: string; pos: number; auto: boolean }
+type Hit = { file: string; line: number; a: string; b: string; pos: number; auto: boolean; map?: [number, number] }
 const hits: Hit[] = []
 const edits = new Map<string, number[]>()
 
@@ -81,13 +81,24 @@ for (const f of files('src')) {
     if (ts.isJsxElement(n)) { kids = n.children; parentTag = n.openingElement.tagName.getText() }
     if (ts.isJsxFragment(n)) { kids = n.children; parentTag = '<>' }
     if (kids && parentTag !== 'pre' && parentTag !== 'style' && parentTag !== 'option') {
-      const sig = kids.filter((k) => !(ts.isJsxText(k) && !k.text.trim()) && !(ts.isJsxExpression(k) && !k.expression))
+      const all = kids.filter((k) => !(ts.isJsxText(k) && !k.text.trim()) && !(ts.isJsxExpression(k) && !k.expression))
+      // ikon dan <br> tembus: "U42 <Icon/> Panel kabel" tetap harus punya spasi di salah satu sisi ikon
+      const sig: ts.JsxChild[] = []
+      const bridged = new Map<ts.JsxChild, ts.JsxChild>() // b -> elemen tanpa teks pertama sesudah a
+      let pendingNoText: ts.JsxChild | null = null
+      for (const k of all) {
+        if (!isSpacer(k) && !canHoldText(k) && !ts.isJsxText(k)) { if (!pendingNoText) pendingNoText = k; continue }
+        if (pendingNoText && sig.length) bridged.set(k, pendingNoText)
+        pendingNoText = null
+        sig.push(k)
+      }
       for (let i = 0; i + 1 < sig.length; i++) {
         const a = sig[i], b = sig[i + 1]
         if (isSpacer(a) || isSpacer(b)) continue
         if (!canHoldText(a) || !canHoldText(b)) continue
         if (IN_WORD.has(tagName(a) ?? '') || IN_WORD.has(tagName(b) ?? '')) continue
         const between = text.slice(a.getEnd(), b.getStart())
+        if (bridged.has(b) && (/[ \t]/.test(between.replace(/<[^>]*>/g, 'X').replace(/\s*\n\s*/g, '')) || /\{\s*['"`]\s+['"`]\s*\}/.test(between))) continue
         // ada spasi sungguhan bila teks di antaranya berisi spasi tanpa baris baru, atau ada {' '}
         const realSpace = (/^[ \t]+$/.test(between)) || /\{\s*['"`]\s+['"`]\s*\}/.test(between)
         if (realSpace) continue
@@ -106,18 +117,38 @@ for (const f of files('src')) {
         if (auto) { if (!edits.has(f)) edits.set(f, []); edits.get(f)!.push(a.getEnd()) }
       }
     }
+    if (/TestRunner|TextAudit/.test(f)) { /* halaman uji, tidak dibaca pengguna */ } else if (ts.isJsxExpression(n) && n.expression && ts.isCallExpression(n.expression) && ts.isPropertyAccessExpression(n.expression.expression) && n.expression.expression.name.text === 'map' && n.parent && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))) {
+      const parentTag = ts.isJsxElement(n.parent) ? n.parent.openingElement.tagName.getText() : '<>'
+      const body = n.expression.getText()
+      // hanya daftar yang berisi teks; isi <select>, defs, dan garis SVG dilewati
+      if (!['select', 'defs', 'g'].includes(parentTag) && /<(?:span|li|button|text|p|div|dt|dd|strong|label|a)\b|<[A-Z]\w*Label|<PlanLabel/.test(body) && !/^<(?:line|path|rect|circle)\b/.test(body.split('=>')[1]?.trim() ?? '')) {
+        const line = src.getLineAndCharacterOfPosition(n.getStart()).line + 1
+        if (!/^spaced\(/.test(body)) hits.push({ file: f, line, a: `<${parentTag}>`, b: body.replace(/\s+/g, ' ').slice(0, 60), pos: n.getStart(), auto: false, map: [n.expression.getStart(), n.expression.getEnd()] })
+      }
+    }
     ts.forEachChild(n, visit)
   }
   visit(src)
 }
 
-for (const h of hits) console.log(`${h.auto ? '' : '[tinjau] '}${h.file}:${h.line}  ${h.a}  |  ${h.b}`)
+for (const h of hits) console.log(`${h.map ? '[daftar .map tanpa spaced()] ' : h.auto ? '' : '[tinjau] '}${h.file}:${h.line}  ${h.a}  |  ${h.b}`)
 console.log(`Sambungan tanpa spasi: ${hits.length} (otomatis ${hits.filter((h) => h.auto).length}, tinjau manual ${hits.filter((h) => !h.auto).length})`)
 
 if (FIX) {
+  for (const h of hits) if (h.map) {
+    if (!edits.has(h.file)) edits.set(h.file, [])
+    edits.get(h.file)!.push(-h.map[0] - 1, h.map[1])
+  }
   for (const [f, list] of edits) {
     let t = readFileSync(f, 'utf8')
-    for (const p of [...list].sort((x, y) => y - x)) t = t.slice(0, p) + "{' '}" + t.slice(p)
+    // bilangan negatif = awal .map yang dibungkus spaced(, positif biasa = sisipan spasi atau penutup )
+    const mapEnds = new Set(hits.filter((h) => h.file === f && h.map).map((h) => h.map![1]))
+    const ops = list.map((p) => (p < 0 ? { at: -p - 1, s: 'spaced(' } : { at: p, s: mapEnds.has(p) ? ')' : "{' '}" }))
+    for (const o of ops.sort((x, y) => y.at - x.at)) t = t.slice(0, o.at) + o.s + t.slice(o.at)
+    if (ops.some((o) => o.s === 'spaced(') && !/import \{ spaced \}/.test(t)) {
+      const rel = f.includes('/ui/') ? './text.tsx' : './ui/text.tsx'
+      t = `import { spaced } from '${rel}'\n` + t
+    }
     writeFileSync(f, t)
   }
   console.log('Spasi disisipkan.')

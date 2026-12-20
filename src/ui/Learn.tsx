@@ -5,6 +5,7 @@ import { DEVICE_MAP } from '../data/devices.ts'
 import { searchGlossary, suggestGlossary } from '../lib/search.ts'
 import { Icon } from './icons.tsx'
 import { beep } from '../lib/sound.ts'
+import { spaced } from './text.tsx'
 
 export function LearnPanel() {
   const tab = useStore((s) => s.learnTab)
@@ -17,7 +18,7 @@ export function LearnPanel() {
         <div><h2 id="panel-title">Belajar</h2>{' '}<p className="sub">Konsep penting, kamus istilah, dan kuis.</p></div>
       </header>{' '}
       <div className="tabs" role="tablist" aria-label="Bagian belajar">
-        {tabs.map(([id, label]) => (
+        {spaced(tabs.map(([id, label]) => (
           <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`tp-${id}`} className={`tab ${tab === id ? 'is-on' : ''}`} onClick={() => setTab(id)}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
@@ -28,7 +29,7 @@ export function LearnPanel() {
             }}
             tabIndex={tab === id ? 0 : -1}
           >{label}</button>
-        ))}
+        )))}
       </div>{' '}
       <div role="tabpanel" id={`tp-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'konsep' && <Concepts />}{' '}
@@ -47,16 +48,16 @@ function Concepts() {
   }
   return (
     <ul className="concepts">
-      {CONCEPTS.map((c) => (
+      {spaced(CONCEPTS.map((c) => (
         <li key={c.id} className="concept">
           <h3>{c.title}</h3>{' '}
           <p>{c.body}</p>{' '}
           <p className="analogy"><strong className="lead">Perumpamaannya:</strong> {c.analogy}</p>{' '}
-          <button type="button" className="btn" onClick={() => showInRoom(c.target, c.layer)}>
-            <Icon name="orbit" size={18} /> Lihat di ruangan <span className="sr-only">{`: ${DEVICE_MAP[c.target]?.name}`}</span>
+          <button type="button" className="btn" onClick={() => showInRoom(c.target, c.layer)} aria-label={`Lihat di ruangan: ${DEVICE_MAP[c.target]?.name}`}>
+            <Icon name="orbit" size={18} /> Lihat di ruangan
           </button>
         </li>
-      ))}
+      )))}
     </ul>
   )
 }
@@ -77,12 +78,12 @@ function Glossary() {
         <div className="notfound">
           <p>{`Belum ketemu istilah “${q}”. Mungkin maksudmu salah satu ini:`}</p>{' '}
           <div className="chips">
-            {suggestGlossary(q, GLOSSARY.map(([t]) => t)).map((t) => <button key={t} type="button" className="chip" onClick={() => setQ(t)}>{t}</button>)}
+            {spaced(suggestGlossary(q, GLOSSARY.map(([t]) => t)).map((t) => <button key={t} type="button" className="chip" onClick={() => setQ(t)}>{t}</button>))}
           </div>
         </div>
       )}{' '}
       <dl className="terms">
-        {items.map(([t, d]) => <div key={t}><dt>{t}</dt>{' '}<dd>{d}</dd></div>)}
+        {spaced(items.map(([t, d]) => <div key={t}><dt>{t}</dt>{' '}<dd>{d}</dd></div>))}
       </dl>
     </div>
   )
@@ -118,7 +119,7 @@ function Quiz() {
       <p className="ml-num">{`Soal ${i + 1} dari ${QUIZ.length} · Skor ${score}`}</p>{' '}
       <h3 ref={head} tabIndex={-1}>{item.q}</h3>{' '}
       <div className="options" role="group" aria-label="Pilihan jawaban">
-        {item.options.map((o, k) => {
+        {spaced(item.options.map((o, k) => {
           const state = answer === null ? '' : k === item.answer ? 'correct' : k === answer ? 'wrong' : ''
           return (
             <button key={k} type="button" className={`option ${state}`} onClick={() => pick(k)} disabled={answer !== null && k !== answer && k !== item.answer}>
@@ -128,7 +129,7 @@ function Quiz() {
               {state === 'wrong' && <span className="opt-mark"><Icon name="stop" size={16} /> Pilihanmu</span>}
             </button>
           )
-        })}
+        }))}
       </div>{' '}
       <div aria-live="polite">
         {answer !== null && (

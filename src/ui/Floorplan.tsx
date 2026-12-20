@@ -7,6 +7,7 @@ import { deviceStatus } from './labels.ts'
 import { camRuntime } from '../three/walk.ts'
 import { Icon } from './icons.tsx'
 import { fmt2 } from '../sim/model.ts'
+import { spaced } from './text.tsx'
 
 const VB = { x: -7.8, y: -6.3, w: 20.6, h: 12.6 }
 
@@ -369,7 +370,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
             </g>
           </g>
         )}{' '}
-        {labels.map((l) => <PlanLabel key={l.key} x={l.x} y={l.y} text={l.text} sub={l.sub} status={l.status} fs={l.fs} inside={l.inside} focus={l.focus} />)}{' '}
+        {spaced(labels.map((l) => <PlanLabel key={l.key} x={l.x} y={l.y} text={l.text} sub={l.sub} status={l.status} fs={l.fs} inside={l.inside} focus={l.focus} />))}{' '}
         {/* rak sempit: tanda status digambar paling akhir, di luar rak, supaya tidak tertutup lorong */}
         {smallRacks && devices.filter((d) => d.kind === 'rack' && focus !== d.id).map((d) => {
           const st = deviceStatus(d.id, b, sc)
@@ -420,7 +421,7 @@ function PowerPlan({ phase }: { phase: string }) {
     <g fill="none" strokeWidth={0.12} strokeLinecap="round" strokeLinejoin="round">
       {/* sumber PLN di luar gedung */}
       <rect x={8.2} y={2.1} width={0.8} height={1.0} rx={0.05} fill="#cbd5e1" stroke="#374151" strokeWidth={0.04} />
-      <text x={8.6} y={3.55} fontSize={0.3} textAnchor="middle" fill="#111827" stroke="none" fontWeight={700}>PLN{phase === 'normal' ? '' : ' ✕'}</text>
+      <text x={8.6} y={3.55} fontSize={0.3} textAnchor="middle" fill="#111827" stroke="none" fontWeight={700}>PLN{phase === 'normal' ? '' : ' ✕'}</text>{' '}
       <polyline points="8.2,2.6 7.6,2.6 7.6,-2.2 6.95,-2.2" stroke={phase === 'normal' ? on : off} strokeDasharray={phase === 'normal' ? undefined : '0.3 0.2'} markerEnd={phase === 'normal' ? 'url(#arrow-on)' : undefined} />
       <polyline points="8.9,-2.4 7.6,-2.4 7.6,-2.25 6.95,-2.2" stroke={phase === 'generator' ? on : off} strokeDasharray={phase === 'generator' ? undefined : '0.3 0.2'} markerEnd={phase === 'generator' ? 'url(#arrow-on)' : undefined} />
       <polyline points="6.7,-2.2 6.3,-2.2 6.3,-3.9 4.3,-3.9 4.3,-4.4" stroke={phase === 'pln-padam' ? off : on} markerEnd={phase === 'pln-padam' ? undefined : 'url(#arrow-on)'} />

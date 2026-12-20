@@ -3,6 +3,7 @@ import { fmt1, fmt2, r1 } from '../sim/model.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
 import { PowerChain } from './PowerChain.tsx'
+import { spaced } from './text.tsx'
 
 const START_DAYS = 214
 
@@ -57,14 +58,14 @@ export function Dashboard() {
           <p className="all-ok"><StatusText status="normal" /> Semua normal</p>
         ) : (
           <ul className="alerts">
-            {b.alerts.map((a, i) => (
+            {spaced(b.alerts.map((a, i) => (
               <li key={i}>
                 <button type="button" className="alert-row" onClick={() => select(a.device)}>
                   <StatusText status={a.status} compact />{' '}
                   <span>{a.text}</span>
                 </button>
               </li>
-            ))}
+            )))}
           </ul>
         )}
       </section>{' '}
@@ -114,15 +115,15 @@ export function LineChart({ title, unit, data, color }: { title: string; unit: s
     <figure className="chart">
       <figcaption>{`${title}: sekarang ${fmt1(last)} ${unit}`}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 3 menit terakhir, dari ${fmt1(data[0])} sampai ${fmt1(last)} ${unit}`}>
-        <text x={8} y={16} className="tick unit">{`Satuan: ${unit}`}</text>
+        <text x={8} y={16} className="tick unit">{`Satuan: ${unit}`}</text>{' '}
         <line x1={L} y1={T} x2={L} y2={H - B} className="axis" />
         <line x1={L} y1={H - B} x2={W - 12} y2={H - B} className="axis" />
-        {[max, (max + min) / 2, min].map((v) => (
+        {spaced([max, (max + min) / 2, min].map((v) => (
           <g key={v}>
             <line x1={L} x2={W - 12} y1={y(v)} y2={y(v)} className="grid" />
             <text x={L - 8} y={y(v)} textAnchor="end" dominantBaseline="central" className="tick">{fmt1(v)}</text>
           </g>
-        ))}{' '}
+        )))}{' '}
         <text x={L} y={H - 9} className="tick">3 menit lalu</text>{' '}
         <text x={W - 12} y={H - 9} textAnchor="end" className="tick">sekarang</text>
         <polyline points={pts} fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" />

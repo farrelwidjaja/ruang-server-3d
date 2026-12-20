@@ -4,6 +4,7 @@ import { MISSIONS, STEP_SCORE, scoreOf, type Mission } from '../data/missions.ts
 import { Icon } from './icons.tsx'
 import { PowerChain } from './PowerChain.tsx'
 import { beep } from '../lib/sound.ts'
+import { spaced } from './text.tsx'
 
 export function startMission(m: Mission) {
   const s = useStore.getState()
@@ -42,7 +43,7 @@ export function MissionsPanel() {
       </header>{' '}
       <p className="progress-line" aria-live="polite">{`Progres: ${done} dari ${MISSIONS.length} misi selesai`}</p>{' '}
       <ol className="mission-list">
-        {MISSIONS.map((m, i) => {
+        {spaced(MISSIONS.map((m, i) => {
           const p = progress[m.id]
           return (
             <li key={m.id} className={p?.done ? 'is-done' : ''}>
@@ -55,7 +56,7 @@ export function MissionsPanel() {
               <button type="button" className="btn btn-primary" onClick={() => startMission(m)}>{p?.done ? 'Ulangi misi' : 'Mulai misi'}</button>
             </li>
           )
-        })}
+        }))}
       </ol>{' '}
       <div className="danger-zone">
         {!confirm ? (
@@ -146,7 +147,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
         <h3>Cara menghitung skor</h3>{' '}
         <p className="score-formula">{`${STEP_SCORE.base} − (${wrongAll} jawaban kurang tepat × ${STEP_SCORE.wrong}) − (${hintsAll} petunjuk × ${STEP_SCORE.hint}) = ${raw >= STEP_SCORE.min ? total : `${raw}, dinaikkan ke skor terendah ${STEP_SCORE.min}`}`}</p>{' '}
         <ul className="score-steps">
-          {log.map((l, i) => <li key={i}>{`Langkah ${i + 1}: ${l.wrong} jawaban kurang tepat, ${l.hints} petunjuk`}</li>)}
+          {spaced(log.map((l, i) => <li key={i}>{`Langkah ${i + 1}: ${l.wrong} jawaban kurang tepat, ${l.hints} petunjuk`}</li>))}
         </ul>{' '}
         <div className="btn-row">
           <button type="button" className="btn btn-primary" onClick={() => { endMission(); startMission(mission) }}>Ulangi misi</button>{' '}
@@ -173,7 +174,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
         {`${step.kind === 'prediksi' ? 'Menurutmu apa yang terjadi?' : 'Apa langkah yang benar?'} ${q}`}
       </h3>{' '}
       <div className="options" role="group" aria-label="Pilihan jawaban">
-        {options.map((o, i) => {
+        {spaced(options.map((o, i) => {
           const wasPicked = picked.includes(i)
           const state = wasPicked ? (o.correct ? 'correct' : 'wrong') : ''
           return (
@@ -183,7 +184,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
               {wasPicked && <span className="opt-mark">{o.correct ? <><Icon name="check" size={16} /> Benar</> : <><Icon name="stop" size={16} /> Kurang tepat</>}</span>}
             </button>
           )
-        })}
+        }))}
       </div>{' '}
       <div aria-live="polite" className="feedback-area" ref={feedbackRef}>
         {lastWrong && <p className="feedback wrong" id={`fb-${picked[picked.length - 1]}`}><Icon name="stop" size={18} /> {lastWrong.feedback}</p>}{' '}
@@ -191,7 +192,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
       </div>{' '}
       {!solved && (
         <div className="hints">
-          {step.hints.slice(0, hints).map((h, i) => <p key={i} className="hint-line"><Icon name="hint" size={16} />{` Petunjuk ${i + 1}: ${h}`}</p>)}{' '}
+          {spaced(step.hints.slice(0, hints).map((h, i) => <p key={i} className="hint-line"><Icon name="hint" size={16} />{` Petunjuk ${i + 1}: ${h}`}</p>))}{' '}
           {hints < step.hints.length && (
             <button type="button" className="btn btn-ghost" onClick={() => setHints(hints + 1)}>
               <Icon name="hint" size={18} /> {`Minta petunjuk (${hints + 1} dari ${step.hints.length})`}
