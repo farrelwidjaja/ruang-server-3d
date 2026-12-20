@@ -249,7 +249,8 @@ export class SoftRenderer {
     })
     transparent.sort((a, b) => b.dist - a.dist)
     for (const it of opaque) this.drawMesh(it, vp, lights, false)
-    const late = [...transparent, ...lines].sort((a, b) => b.dist - a.dist)
+    // sama seperti three.js: renderOrder lebih dulu, lalu jarak (jauh ke dekat)
+    const late = [...transparent, ...lines].sort((a, b) => (a.obj.renderOrder - b.obj.renderOrder) || (b.dist - a.dist))
     for (const it of late) {
       if ((it.obj as THREE.Line).isLine || lines.includes(it)) this.drawLine(it, vp)
       else this.drawMesh(it, vp, lights, true)
