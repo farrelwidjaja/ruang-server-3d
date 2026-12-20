@@ -10,9 +10,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     if (!e) return this.props.children
     return (
       <div className="crash" role="alert">
-        <h1>Maaf, tampilan ini berhenti.</h1>
-        <p>Muat ulang halaman untuk mencoba lagi. Progres misimu tetap tersimpan.</p>
-        <button type="button" className="btn btn-primary" onClick={() => location.reload()}>Muat ulang</button>
+        <h1>Maaf, tampilan ini berhenti.</h1>{' '}
+        <p>Muat ulang halaman untuk mencoba lagi. Progres misimu tetap tersimpan.</p>{' '}
+        <button type="button" className="btn btn-primary" onClick={() => location.reload()}>Muat ulang</button>{' '}
         {TEST_3D && <pre className="crash-detail">{String(e.stack ?? e.message)}</pre>}
       </div>
     )

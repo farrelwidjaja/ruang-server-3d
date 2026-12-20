@@ -37,18 +37,18 @@ export function TopBar() {
   return (
     <header className="topbar" data-reserve>
       <a className="brand" href="/" aria-label="Ruang Server 3D, halaman awal">
-        <span className="brand-mark" aria-hidden="true"><Icon name="rack" size={20} /></span>
+        <span className="brand-mark" aria-hidden="true"><Icon name="rack" size={20} /></span>{' '}
         <span className="brand-text">Ruang Server <b className="lead">3D</b></span>
-      </a>
-      <Search />
-      <button type="button" className="btn btn-primary tour-btn" onClick={startTour}><Icon name="play" size={18} /> Mulai tur</button>
+      </a>{' '}
+      <Search />{' '}
+      <button type="button" className="btn btn-primary tour-btn" onClick={startTour}><Icon name="play" size={18} /> Mulai tur</button>{' '}
       <nav className={`nav ${menu ? 'is-open' : ''}`} aria-label="Menu utama">
         {NAV.map(([id, label, icon]) => (
           <button key={id} type="button" className={`nav-btn ${panel === id ? 'is-on' : ''}`} aria-pressed={panel === id} onClick={() => { togglePanel(id); setMenu(false) }}>
             <Icon name={icon} size={18} /> {label}
           </button>
         ))}
-      </nav>
+      </nav>{' '}
       <button type="button" className="btn menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} size={18} /> Menu</button>
     </header>
   )
@@ -111,15 +111,15 @@ function Search() {
             </ul>
           ) : (
             <div className="no-hit" role="status">
-              <p>{`Tidak ada perangkat yang cocok dengan “${q}”.`}</p>
-              <p>Coba kata ini:</p>
+              <p>{`Tidak ada perangkat yang cocok dengan “${q}”.`}</p>{' '}
+              <p>Coba kata ini:</p>{' '}
               <div className="chips">
                 {suggest(q).map((s) => <button key={s} type="button" className="chip" onClick={() => { setQ(s); setActive(0); input.current?.focus() }}>{s}</button>)}
               </div>
             </div>
           )}
         </div>
-      )}
+      )}{' '}
       <p className="sr-only" aria-live="polite">{q.trim() ? (hits.length ? `${hits.length} hasil` : 'Tidak ada perangkat yang cocok') : ''}</p>
     </div>
   )
@@ -138,9 +138,9 @@ export function ViewControls() {
   if (!webgl) return null
   return (
     <div className="viewctl" data-reserve role="group" aria-label="Kendali kamera">
-      <button type="button" className="vbtn" onClick={() => zoom(1)} aria-label="Perbesar (zoom +)"><Icon name="plus" size={22} /><span className="vlabel">Zoom +</span></button>
-      <button type="button" className="vbtn" onClick={() => zoom(-1)} aria-label="Perkecil (zoom −)"><Icon name="minus" size={22} /><span className="vlabel">Zoom −</span></button>
-      <button type="button" className="vbtn vbtn-wide" onClick={reset} aria-label="Lihat seluruh ruangan"><Icon name="home" size={20} /><span className="vlabel vlabel-long">Lihat seluruh ruangan</span><span className="vlabel vlabel-short" aria-hidden="true">Lihat semua</span></button>
+      <button type="button" className="vbtn" onClick={() => zoom(1)} aria-label="Perbesar (zoom +)"><Icon name="plus" size={22} /><span className="vlabel">Zoom +</span></button>{' '}
+      <button type="button" className="vbtn" onClick={() => zoom(-1)} aria-label="Perkecil (zoom −)"><Icon name="minus" size={22} /><span className="vlabel">Zoom −</span></button>{' '}
+      <button type="button" className="vbtn vbtn-wide" onClick={reset} aria-label="Lihat seluruh ruangan"><Icon name="home" size={20} /><span className="vlabel vlabel-long">Lihat seluruh ruangan</span>{' '}<span className="vlabel vlabel-short" aria-hidden="true">Lihat semua</span></button>{' '}
       <button
         type="button"
         className={`vbtn vbtn-wide ${camMode === 'walk' ? 'is-on' : ''}`}
@@ -153,7 +153,7 @@ export function ViewControls() {
         }}
       >
         <Icon name={camMode === 'walk' ? 'close' : 'walk'} size={20} />
-        <span className="vlabel vlabel-long">{camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}</span>
+        <span className="vlabel vlabel-long">{camMode === 'walk' ? 'Keluar mode jalan' : 'Masuk mode jalan'}</span>{' '}
         <span className="vlabel vlabel-short" aria-hidden="true">{camMode === 'walk' ? 'Keluar jalan' : 'Mode jalan'}</span>
       </button>
     </div>
@@ -169,7 +169,7 @@ export function LayerBar() {
     <div className="layerbar" data-reserve>
       <button type="button" className="btn layer-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="layers" size={18} /> Lapisan: <strong>{current[1]}</strong>
-      </button>
+      </button>{' '}
       {open && (
         <div className="layer-menu" role="radiogroup" aria-label="Pilih lapisan">
           {LAYERS.map(([id, label, icon]) => (
@@ -178,7 +178,7 @@ export function LayerBar() {
             </button>
           ))}
         </div>
-      )}
+      )}{' '}
       <LayerCard />
     </div>
   )
@@ -208,37 +208,37 @@ function LayerCard() {
     <div className="layer-card" role="region" aria-label="Penjelasan lapisan" aria-live="polite">
       {layer === 'power' && (
         <>
-          <p className="lc-title"><Icon name="bolt" size={18} /> {POWER_STAGE[power].title}</p>
-          <p>{POWER_STAGE[power].text}</p>
-          <PowerChain compact />
+          <p className="lc-title"><Icon name="bolt" size={18} /> {POWER_STAGE[power].title}</p>{' '}
+          <p>{POWER_STAGE[power].text}</p>{' '}
+          <PowerChain compact />{' '}
           {!mission && (power === 'normal'
             ? <button type="button" className="btn btn-primary" onClick={simulate}>Simulasikan PLN padam</button>
             : <button type="button" className="btn" onClick={() => { if (timer.current) clearTimeout(timer.current); useStore.getState().patchScenario({ power: 'normal' }) }}>PLN kembali menyala</button>)}
         </>
-      )}
+      )}{' '}
       {layer === 'cooling' && (
         <>
-          <p className="lc-title"><Icon name="snow" size={18} /> Aliran udara</p>
+          <p className="lc-title"><Icon name="snow" size={18} /> Aliran udara</p>{' '}
           <p>Biru = udara dingin dari AC lewat bawah lantai, naik di lorong dingin, masuk ke depan rak. Merah-oranye = udara panas keluar dari belakang rak, naik, lalu ditarik kembali oleh AC.</p>
         </>
-      )}
+      )}{' '}
       {layer === 'network' && (
         <>
-          <p className="lc-title"><Icon name="network" size={18} /> Kabel data antar-perangkat</p>
+          <p className="lc-title"><Icon name="network" size={18} /> Kabel data antar-perangkat</p>{' '}
           <p>Setiap rak tersambung ke Switch Utama 1 (kuning) dan Switch Utama 2 (biru muda) lewat jalur kabel di atas rak. Rak B4 hanya punya satu kabel.</p>
         </>
-      )}
+      )}{' '}
       {layer === 'security' && (
         <>
-          <p className="lc-title"><Icon name="camera" size={18} /> Keamanan ruangan</p>
+          <p className="lc-title"><Icon name="camera" size={18} /> Keamanan ruangan</p>{' '}
           <p>Kerucut oranye = area pantauan dua kamera CCTV. Cincin oranye menandai detektor asap di langit-langit, pembaca kartu di pintu, dan tabung pemadam gas.</p>
         </>
-      )}
+      )}{' '}
       {layer === 'heat' && (
         <>
           <p className="lc-title"><Icon name="heat" size={18} /> Peta suhu</p>
           <div className="heat-scale" style={{ background: HEAT_GRADIENT }} aria-hidden="true" />
-          <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>
+          <div className="heat-ticks">{HEAT_TICKS.map((t) => <span key={t}>{t === HEAT_MIN ? `Dingin ${t}°C` : t === HEAT_MAX ? `Panas ${t}°C` : `${t}°C`}</span>)}</div>{' '}
           <p>{`Lorong dingin sekarang ${fmt1(b.coldAisle)}°C, lorong panas ${fmt1(b.hotAisle)}°C. Batas aman udara masuk server: 27°C.`}</p>
         </>
       )}
@@ -272,25 +272,25 @@ export function TourCard() {
   }
   return (
     <section className="tour-card" data-reserve role="dialog" aria-modal="false" aria-labelledby="tour-title">
-      <p className="tour-step">{`Langkah ${tour.step + 1} dari ${TOUR.length}`}</p>
+      <p className="tour-step">{`Langkah ${tour.step + 1} dari ${TOUR.length}`}</p>{' '}
       <div className="tour-progress" role="progressbar" aria-label="Kemajuan tur" aria-valuemin={1} aria-valuemax={TOUR.length} aria-valuenow={tour.step + 1}>
         {TOUR.map((t, i) => (
           <button key={i} type="button" className={`tour-dot ${i < tour.step ? 'is-done' : i === tour.step ? 'is-now' : ''}`} onClick={() => setTour({ step: i })} aria-label={`Ke langkah ${i + 1}: ${t.title}`} title={`Langkah ${i + 1}: ${t.title}`} />
         ))}
-      </div>
-      <h2 id="tour-title" ref={head} tabIndex={-1}>{step.title}</h2>
-      <p>{step.body}</p>
-      {step.analogy && <p className="analogy"><strong className="lead">Perumpamaannya:</strong> {step.analogy}</p>}
+      </div>{' '}
+      <h2 id="tour-title" ref={head} tabIndex={-1}>{step.title}</h2>{' '}
+      <p>{step.body}</p>{' '}
+      {step.analogy && <p className="analogy"><strong className="lead">Perumpamaannya:</strong> {step.analogy}</p>}{' '}
       {last ? (
         <div className="btn-row tour-end">
-          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().focusOn(null) }}>Jelajahi sendiri</button>
-          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().setPanel('missions') }}>Main misi insiden</button>
+          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().focusOn(null) }}>Jelajahi sendiri</button>{' '}
+          <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().setPanel('missions') }}>Main misi insiden</button>{' '}
           <button type="button" className="btn" onClick={() => setTour({ step: 0 })}>Ulangi tur</button>
         </div>
       ) : (
         <div className="btn-row">
-          <button type="button" className="btn" onClick={() => setTour({ step: Math.max(0, tour.step - 1) })} disabled={tour.step === 0}><Icon name="arrowL" size={18} /> Kembali</button>
-          <button type="button" className="btn btn-primary" onClick={() => setTour({ step: tour.step + 1 })}>Lanjut <Icon name="arrowR" size={18} /></button>
+          <button type="button" className="btn" onClick={() => setTour({ step: Math.max(0, tour.step - 1) })} disabled={tour.step === 0}><Icon name="arrowL" size={18} /> Kembali</button>{' '}
+          <button type="button" className="btn btn-primary" onClick={() => setTour({ step: tour.step + 1 })}>Lanjut <Icon name="arrowR" size={18} /></button>{' '}
           <button type="button" className="btn btn-ghost" onClick={stop}>Lewati tur</button>
         </div>
       )}
@@ -307,14 +307,14 @@ export function Welcome() {
   return (
     <div className="welcome-wrap">
       <section className="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-        <p className="eyebrow">Jelajahi data center</p>
-        <h1 id="welcome-title">Ruang Server 3D</h1>
-        <p>Masuk ke ruangan pusat data: lihat rak server, listrik cadangan, dan pendingin bekerja, lalu tangani insiden sebagai petugas jaga. Cocok untuk yang belum tahu apa-apa soal server.</p>
-        {!webgl && <p className="note"><Icon name="info" size={16} /> Browser ini tidak bisa menampilkan 3D, jadi ruangan ditampilkan sebagai denah dari atas. Semua fitur tetap bisa dipakai.</p>}
+        <p className="eyebrow">Jelajahi data center</p>{' '}
+        <h1 id="welcome-title">Ruang Server 3D</h1>{' '}
+        <p>Masuk ke ruangan pusat data: lihat rak server, listrik cadangan, dan pendingin bekerja, lalu tangani insiden sebagai petugas jaga. Cocok untuk yang belum tahu apa-apa soal server.</p>{' '}
+        {!webgl && <p className="note"><Icon name="info" size={16} /> Browser ini tidak bisa menampilkan 3D, jadi ruangan ditampilkan sebagai denah dari atas. Semua fitur tetap bisa dipakai.</p>}{' '}
         <div className="btn-row">
-          <button ref={btn} type="button" className="btn btn-primary btn-lg" onClick={startTour}><Icon name="play" size={20} /> Mulai tur</button>
+          <button ref={btn} type="button" className="btn btn-primary btn-lg" onClick={startTour}><Icon name="play" size={20} /> Mulai tur</button>{' '}
           <button type="button" className="btn btn-lg" onClick={() => useStore.getState().setWelcome(false)}>Jelajahi sendiri</button>
-        </div>
+        </div>{' '}
         <p className="sim-note">Data simulasi untuk belajar. Tanpa akun, tanpa data pribadi.</p>
       </section>
     </div>
@@ -357,16 +357,16 @@ export function Joystick() {
         onPointerCancel={end}
       >
         <div ref={knob} className="knob" />
-      </div>
+      </div>{' '}
       <div className="walk-pad" aria-label="Tombol jalan">
-        <HoldBtn label="Maju" icon="arrowR" rot={-90} set={(on) => { walkInput.padF = on ? 1 : 0 }} />
+        <HoldBtn label="Maju" icon="arrowR" rot={-90} set={(on) => { walkInput.padF = on ? 1 : 0 }} />{' '}
         <div className="walk-pad-row">
-          <HoldBtn label="Belok kiri" icon="arrowL" set={(on) => { walkInput.padT = on ? -1 : 0 }} />
-          <HoldBtn label="Mundur" icon="arrowR" rot={90} set={(on) => { walkInput.padF = on ? -1 : 0 }} />
+          <HoldBtn label="Belok kiri" icon="arrowL" set={(on) => { walkInput.padT = on ? -1 : 0 }} />{' '}
+          <HoldBtn label="Mundur" icon="arrowR" rot={90} set={(on) => { walkInput.padF = on ? -1 : 0 }} />{' '}
           <HoldBtn label="Belok kanan" icon="arrowR" set={(on) => { walkInput.padT = on ? 1 : 0 }} />
         </div>
-      </div>
-      <p className="walk-help-short"><strong>Tahan Maju</strong> untuk berjalan. Seret layar untuk menoleh.</p>
+      </div>{' '}
+      <p className="walk-help-short"><strong>Tahan Maju</strong> untuk berjalan. Seret layar untuk menoleh.</p>{' '}
       <p className="walk-help"><strong>Tahan W</strong> (atau panah atas) untuk maju, S untuk mundur, A dan D untuk bergeser, panah kiri dan kanan untuk berbelok. Di layar sentuh: tahan tombol Maju atau geser bulatan. Menoleh: seret layar.</p>
     </div>
   )
@@ -391,7 +391,7 @@ function HoldBtn({ label, icon, rot = 0, set }: { label: string; icon: string; r
       onBlur={off}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span style={{ display: 'inline-flex', transform: `rotate(${rot}deg)` }}><Icon name={icon} size={22} /></span>
+      <span style={{ display: 'inline-flex', transform: `rotate(${rot}deg)` }}><Icon name={icon} size={22} /></span>{' '}
       <span className="walk-btn-label">{label}</span>
     </button>
   )
@@ -403,7 +403,7 @@ export function WalkBadge() {
   if (camMode !== 'walk') return null
   return (
     <div className="walk-badge" role="status">
-      <Icon name="walk" size={18} /> <span>Mode jalan aktif</span>
+      <Icon name="walk" size={18} /> <span>Mode jalan aktif</span>{' '}
       <button type="button" className="btn btn-sm" onClick={() => { const s = useStore.getState(); s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }}>Keluar</button>
     </div>
   )

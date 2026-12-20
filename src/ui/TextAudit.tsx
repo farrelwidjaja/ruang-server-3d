@@ -1,9 +1,8 @@
 // Pemeriksa teks otomatis (hanya aktif dengan ?uji3d&jalankan=teks).
-// Membuka setiap panel, tab, langkah tur, langkah misi, dan keadaan sandbox, lalu membaca teks halaman
-// seperti alat pembaca teks yang memotong spasi di tepi setiap potongan teks: potongan yang berada dalam
-// satu alur baris (teks biasa, <strong>, <span> biasa) disambung tanpa spasi. Bila dua kata, atau angka
-// dan kata, jadi menempel karena itu, temuan dicatat. Atribut aksesibilitas (aria-label, title, alt,
-// placeholder) dan teks SVG denah juga diperiksa.
+// Membuka setiap panel, tab, langkah tur, langkah misi, dan keadaan sandbox, lalu membaca teks setiap
+// komponen dengan tiga cara (textContent, innerText, dan simpul teks yang dipangkas lalu disambung).
+// Setiap sambungan dua potongan teks di dalam satu komponen yang menghasilkan kata menempel dicatat.
+// Atribut aksesibilitas (aria-label, title, alt, placeholder) dan teks SVG denah juga diperiksa.
 import { useEffect, useState } from 'react'
 import { useStore } from '../state/store.ts'
 import { DEVICES } from '../data/devices.ts'
@@ -13,95 +12,7 @@ import { startMission, endMission } from './Missions.tsx'
 import { RACKS } from '../data/racks.ts'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const W = '[\\p{L}\\p{N}]'
 const SINGLE_OK = /^(?:[A-B][1-6]|U\d{1,2}|\d+U|\d+(?:[.,]\d+)?(?:kW|kWh|W|L|cm|m|px|ms|s|%|°C)|N\+1|3D|2D|404|CRAC\d?)$/
-
-function isInline(el: Element): boolean {
-  if (el instanceof SVGElement) return el.tagName.toLowerCase() === 'tspan'
-  const d = getComputedStyle(el).display
-  const p = el.parentElement ? getComputedStyle(el.parentElement).display : ''
-  if (/flex|grid/.test(p)) return false
-  // inline-block (chip, lencana) ikut satu alur baris: alat pembaca teks menyambungnya dengan teks di sebelahnya
-  return d === 'inline' || d === 'contents' || d.startsWith('inline-')
-}
-
-function hidden(el: Element) {
-  if (el.closest('[data-audit-ignore]')) return true
-  const cs = getComputedStyle(el)
-  return cs.display === 'none' || cs.visibility === 'hidden'
-}
-
-/**
- * Teks per alur baris seperti yang dibaca alat pembaca teks dan pohon aksesibilitas:
- * spasi di dalam teks biasa ikut terbaca, tetapi spasi yang berdiri sendiri di sebelah kotak inline-block
- * (chip, lencana) dan spasi di tepi dalam kotak itu hilang. Setiap batas elemen dicatat supaya
- * sambungan tanpa spasi di batas itu bisa diperiksa.
- */
-type Run = { text: string; cuts: number[] }
-function isBox(n: Node | null): boolean {
-  if (!n || n.nodeType !== Node.ELEMENT_NODE) return false
-  const el = n as Element
-  if (el instanceof SVGElement) return false
-  return getComputedStyle(el).display.startsWith('inline-')
-}
-function runs(root: Element): Run[] {
-  const out: Run[] = []
-  let cur: Run | null = null
-  const start = () => { cur = { text: '', cuts: [] }; out.push(cur) }
-  const cut = () => { if (cur) cur.cuts.push(cur.text.length) }
-  const walk = (el: Element, box: boolean) => {
-    if (hidden(el)) return
-    const kids = Array.from(el.childNodes)
-    kids.forEach((n, i) => {
-      if (n.nodeType === Node.TEXT_NODE) {
-        let t = (n.textContent ?? '').replace(/\s+/g, ' ')
-        if (!t) return
-        const prev = kids[i - 1] ?? null
-        const next = kids[i + 1] ?? null
-        if (!t.trim()) {
-          // spasi yang berdiri sendiri: hilang bila menempel kotak inline-block atau tepi kotak
-          if (isBox(prev) || isBox(next) || (box && (!prev || !next))) return
-        } else {
-          if (box && !prev) t = t.trimStart()
-          if (box && !next) t = t.trimEnd()
-        }
-        if (!cur) start()
-        cur!.text += t
-      } else if (n.nodeType === Node.ELEMENT_NODE) {
-        const c = n as Element
-        const tag = c.tagName.toLowerCase()
-        if (tag === 'script' || tag === 'style' || tag === 'canvas') return
-        if (tag === 'svg' && !c.querySelector('text')) return
-        if (tag === 'br') { start(); return }
-        if (isInline(c)) {
-          if (!cur) start()
-          cut(); walk(c, isBox(c)); cut()
-        } else { cur = null; walk(c, false); cur = null }
-      }
-    })
-  }
-  walk(root, false)
-  return out.filter((r) => r.cuts.length && r.text.trim())
-}
-
-function joins(r: Run): string[] {
-  const found: string[] = []
-  const word = new RegExp(`${W}`, 'u')
-  for (const i of new Set(r.cuts)) {
-    if (i <= 0 || i >= r.text.length) continue
-    const a = r.text[i - 1]
-    const b = r.text[i]
-    const tailA = r.text.slice(0, i).split(' ').pop() ?? ''
-    const headB = r.text.slice(i).split(' ')[0] ?? ''
-    const glued = tailA + headB
-    const wordWord = word.test(a) && (word.test(b) || b === '(')
-    const opJoin = (/[×−=+:,]/.test(a) && word.test(b)) || (word.test(a) && /[×=]/.test(b))
-    // tanda baca langsung disambung huruf, contoh "terjadi?Listrik" atau "rak:Generator"
-    const punctJoin = /[?!.;:,)]/.test(a) && word.test(b) && !/\d[.,]$/.test(tailA)
-    if ((wordWord || opJoin || punctJoin) && !SINGLE_OK.test(glued)) found.push(`${tailA}|${headB}  ←  "${r.text.trim().slice(0, 90)}"`)
-  }
-  return found
-}
 
 function attrIssues(): string[] {
   const out: string[] = []
@@ -121,22 +32,100 @@ function attrIssues(): string[] {
   return out
 }
 
-function audit(): string[] {
-  const res: string[] = []
-  for (const r of runs(document.body)) res.push(...joins(r))
-  // teks yang terlihat: huruf menempel angka (contoh: CCTV1, AC1)
-  const all = document.body.innerText
-  for (const w of all.split(/[\s"“”'‘’(),.:;!?·/→←–—\-[\]{}…=+×÷<>|]+/)) {
-    if (w && !SINGLE_OK.test(w) && /\p{Ll}{2,}\d|\d\p{Ll}{3,}|\p{Lu}{3,}\d/u.test(w)) res.push(`teks terlihat: "${w}"`)
+// ---- pemeriksaan per komponen dengan tiga cara membaca teks ----
+// (a) textContent: teks mentah DOM, spasi harus ada sebagai karakter sungguhan
+// (b) innerText: teks yang benar-benar tergambar per komponen (spasi di antara item flex/grid tidak tergambar)
+// (c) potongan dipangkas: setiap simpul teks dipangkas lalu disambung (alat ekstraksi paling ketat)
+const ROOTS = 'header.topbar, .panel-head, .tag, .tour-card, .welcome, .viewctl, .layerbar, .walk-badge, .mission-hud, .plan-note, .minimap-head, li, dt, dd, .metrics > div, .capbar, .kpi, .chain-main, h1, h2, h3, p, button, label, legend, summary, figcaption, .sim-badge, .panel-body section, .panel-body > div, .panel-body > p'
+const NEEDS_A = /[\p{L}\p{N}.,:;?!)%°]$/u
+const NEEDS_B = /^[\p{L}\p{N}(·→]/u
+
+function visibleText(root: Element): Text[] {
+  const out: Text[] = []
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let n: Node | null
+  while ((n = w.nextNode())) {
+    const p = (n as Text).parentElement
+    if (!p || p.closest('[data-audit-ignore],script,style,noscript,sub,sup,mark,option')) continue
+    const vis = (p as Element & { checkVisibility?: (o?: object) => boolean }).checkVisibility
+    if (vis && !vis.call(p, { visibilityProperty: true })) continue
+    out.push(n as Text)
   }
-  // huruf kecil yang langsung disambung huruf besar di teks terlihat (contoh: PrediksiMenurutmu)
-  for (const m of all.replace(/kWh?|PLN|UPS|NOC|CRAC|ATS|PDU|PUE|CCTV/g, ' ').matchAll(/\S*\p{Ll}\p{Lu}\S*/gu)) res.push(`teks terlihat menempel: "${m[0]}"`)
+  return out
+}
+
+const isDecimalSplit = (a: string, b: string) => /\d[.,]$/.test(a) && /^\d/.test(b)
+
+export type Model = 'textContent' | 'innerText' | 'dipangkas'
+function componentJoins(): Array<[Model, string]> {
+  const res: Array<[Model, string]> = []
+  const nodes = visibleText(document.body)
+  const innerCache = new Map<Element, string>()
+  const inner = (el: Element) => {
+    if (!innerCache.has(el)) innerCache.set(el, (el as HTMLElement).innerText ?? el.textContent ?? '')
+    return innerCache.get(el)!
+  }
+  let prev: Text | null = null
+  let gap = false // ada simpul spasi di antara prev dan simpul sekarang
+  for (const t of nodes) {
+    const raw = t.data
+    if (!raw.trim()) { gap = true; continue }
+    if (prev) {
+      const ra = prev.parentElement!.closest(ROOTS)
+      const rb = t.parentElement!.closest(ROOTS)
+      // hanya sambungan di dalam satu komponen: batas antarkomponen blok dibaca terpisah
+      if (ra && ra === rb) {
+        const a = prev.data, b = raw
+        const ta = a.trimEnd(), tb = b.trimStart()
+        const glued = (ta.split(/\s/).pop() ?? '') + '|' + (tb.split(/\s/)[0] ?? '')
+        const word = NEEDS_A.test(ta) && NEEDS_B.test(tb) && !isDecimalSplit(ta, tb) && !SINGLE_OK.test(glued.replace('|', ''))
+        if (word) {
+          const ctx = `${glued}  ←  "${(ra.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)}"`
+          if (!gap && !/\s$/.test(a) && !/^\s/.test(b)) res.push(['textContent', ctx])
+          const it = inner(ra)
+          const tail = ta.slice(-Math.min(6, ta.length)), head = tb.slice(0, Math.min(6, tb.length))
+          if (it.includes(tail + head)) res.push(['innerText', ctx])
+          res.push(['dipangkas', ctx])
+        }
+      }
+    }
+    prev = t
+    gap = false
+  }
+  return res
+}
+
+function audit(): Array<[Model | 'lain', string]> {
+  const res: Array<[Model | 'lain', string]> = [...componentJoins()]
   for (const t of Array.from(document.querySelectorAll('svg text'))) {
     const s = t.textContent ?? ''
-    if (/\p{L}\d|\d\p{L}{3,}/u.test(s.replace(/\b(?:[A-B][1-6]|U\d+|\d+U)\b/g, ''))) res.push(`teks denah: "${s}"`)
+    if (/\p{L}\d|\d\p{L}{3,}/u.test(s.replace(/\b(?:[A-B][1-6]|U\d+|\d+U)\b/g, ''))) res.push(['lain', `teks denah: "${s}"`])
   }
-  res.push(...attrIssues())
+  for (const a of attrIssues()) res.push(['lain', a])
   return res
+}
+
+// contoh teks yang dibaca peramban untuk beberapa komponen, untuk laporan
+const PROBES: Array<[string, string]> = [
+  ['Halaman awal', '.brand-text'],
+  ['Panel legend', '.legend li'],
+  ['Sandbox awal', '.rack-count .score-big'],
+  ['Sandbox awal', '.capbar-top'],
+  ['Panel list', '.dev-list li'],
+  ['Panel dashboard', '.kpi'],
+  ['Panel dashboard', '.metrics > div'],
+  ['Belajar: konsep', '.concept button, .panel-body button.btn'],
+  ['Perangkat: UPS', '.chain-main'],
+]
+const probeOut: string[] = []
+function probe(state: string) {
+  for (const [s, sel] of PROBES) {
+    if (s !== state) continue
+    const el = document.querySelector(sel) as HTMLElement | null
+    if (!el) { probeOut.push(`${state} · ${sel}: tidak ada`); continue }
+    const trimmed = visibleText(el).map((t) => t.data.trim()).filter(Boolean).join('')
+    probeOut.push(`${state} · ${sel}\n  innerText:   ${JSON.stringify(el.innerText)}\n  textContent: ${JSON.stringify(el.textContent)}\n  dipangkas:   ${JSON.stringify(trimmed)}`)
+  }
 }
 
 function setInput(sel: string, value: string) {
@@ -216,10 +205,12 @@ function clickable(text: RegExp, within: ParentNode) {
 }
 
 const found = new Map<string, Set<string>>()
+const counts: Record<string, number> = {}
 function auditInto(state: string) {
-  for (const f of audit()) {
-    if (!found.has(f)) found.set(f, new Set())
-    found.get(f)!.add(state)
+  for (const [m, f] of audit()) {
+    const k = `[${m}] ${f}`
+    if (!found.has(k)) { found.set(k, new Set()); counts[m] = (counts[m] ?? 0) + 1 }
+    found.get(k)!.add(state)
   }
 }
 
@@ -236,18 +227,23 @@ export default function TextAudit() {
         await s.run()
         await wait(350)
         auditInto(s.name)
+        probe(s.name)
       }
       reset()
-      setRows(Array.from(found.entries()).map(([k, v]) => [k, Array.from(v)]))
-      setStatus(`Selesai: ${list.length} keadaan diperiksa, ${found.size} temuan`)
+      // temuan yang dihitung: textContent, innerText, dan pemeriksaan lain. Cara "dipangkas" dilaporkan terpisah
+      const strict = Array.from(found.entries()).filter(([k]) => !k.startsWith('[dipangkas]'))
+      const loose = Array.from(found.entries()).filter(([k]) => k.startsWith('[dipangkas]'))
+      setRows([...strict, ...loose].map(([k, v]) => [k, Array.from(v)]))
+      setStatus(`Selesai: ${list.length} keadaan diperiksa, ${strict.length} temuan (textContent ${counts.textContent ?? 0}, innerText ${counts.innerText ?? 0}, lain ${counts.lain ?? 0}); cara dipangkas ${loose.length}`)
       setDone(true)
     })()
   }, [])
   return (
     <section className="text-audit" data-audit-ignore aria-label="Hasil pemeriksaan teks">
-      <h2>Pemeriksaan teks otomatis</h2>
-      <p><strong id="audit-status">{status}</strong></p>
-      {done && (rows.length ? <ol>{rows.map(([k, v]) => <li key={k}><code>{k}</code><br /><small>{v.slice(0, 3).join(', ')}{v.length > 3 ? ` dan ${v.length - 3} lainnya` : ''}</small></li>)}</ol> : <p>Temuan: tidak ada</p>)}
+      <h2>Pemeriksaan teks otomatis</h2>{' '}
+      <p><strong id="audit-status">{status}</strong></p>{' '}
+      {done && probeOut.length > 0 && <pre className="audit-probe">{probeOut.join('\n')}</pre>}{' '}
+      {done && (rows.length ? <ol>{rows.map(([k, v]) => <li key={k}><code>{k}</code><br /><small>{v.slice(0, 3).join(', ')}{' '}{v.length > 3 ? ` dan ${v.length - 3} lainnya` : ''}</small></li>)}</ol> : <p>Temuan: tidak ada</p>)}
     </section>
   )
 }

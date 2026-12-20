@@ -501,6 +501,7 @@ button.ru:hover { border-color: var(--orange); }
 .feedback-area { scroll-margin-top: 56px; }
 .text-audit { position: fixed; right: 8px; top: 70px; z-index: 100; width: min(520px, 90vw); max-height: 80vh; overflow: auto; background: #fff; color: #111; padding: 12px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 .text-audit li { margin-bottom: 6px; }
+.text-audit .audit-probe { white-space: pre-wrap; font-size: 11px; background: #f3f4f6; padding: 6px; border-radius: 6px; }
 /* label pendek di awal kalimat (mis. "Perumpamaannya:") tetap satu alur dengan teks sesudahnya, jadi spasi
    di antaranya ikut terbaca oleh pembaca layar dan alat salin teks */
 .lead { display: inline; }

@@ -23,36 +23,36 @@ export function Dashboard() {
   return (
     <div className="panel-body">
       <header className="panel-head">
-        <span className="dev-icon"><Icon name="gauge" size={26} /></span>
-        <div><h2 id="panel-title">Dashboard ruangan</h2><SimBadge /></div>
-      </header>
+        <span className="dev-icon"><Icon name="gauge" size={26} /></span>{' '}
+        <div><h2 id="panel-title">Dashboard ruangan</h2>{' '}<SimBadge /></div>
+      </header>{' '}
 
       <div className="kpis">
-        <Kpi label="Suhu ruangan" value={`${fmt1(b.roomTemp)}°C`} sub={`Kelembapan ${b.humidity}%`} />
-        <Kpi label="Total daya gedung" value={`${fmt1(b.totalKw)} kW`} sub={`Khusus server ${fmt1(b.itKw)} kW`} />
-        <Kpi label="Beban UPS" value={`${b.upsLoadPct}%`} sub={`Sisa baterai saat padam ±${b.batteryMinutes} menit`} />
+        <Kpi label="Suhu ruangan" value={`${fmt1(b.roomTemp)}°C`} sub={`Kelembapan ${b.humidity}%`} />{' '}
+        <Kpi label="Total daya gedung" value={`${fmt1(b.totalKw)} kW`} sub={`Khusus server ${fmt1(b.itKw)} kW`} />{' '}
+        <Kpi label="Beban UPS" value={`${b.upsLoadPct}%`} sub={`Sisa baterai saat padam ±${b.batteryMinutes} menit`} />{' '}
         <Kpi label="PUE" value={pue} sub="Makin dekat ke 1, makin hemat" />
-      </div>
+      </div>{' '}
 
       <section>
-        <h3>Rantai listrik</h3>
+        <h3>Rantai listrik</h3>{' '}
         <PowerChain />
-      </section>
+      </section>{' '}
 
       <section>
-        <h3>Ke mana listriknya pergi?</h3>
+        <h3>Ke mana listriknya pergi?</h3>{' '}
         <dl className="metrics">
-          <div><dt>Server di 8 rak</dt><dd>{`${fmt1(b.itKw)} kW`}</dd></div>
-          <div><dt>Pendingin (AC)</dt><dd>{`${fmt1(b.coolingKw)} kW`}</dd></div>
-          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt><dd>{`${fmt1(b.supportKw)} kW`}</dd></div>
-          <div className="total"><dt>Total gedung</dt><dd>{`${fmt1(b.totalKw)} kW`}</dd></div>
-        </dl>
-        <p className="formula">{`PUE = total gedung ÷ listrik server = ${fmt1(b.totalKw)} ÷ ${fmt1(b.itKw)} = ${pue}`}</p>
+          <div><dt>Server di 8 rak</dt>{' '}<dd>{`${fmt1(b.itKw)} kW`}</dd></div>{' '}
+          <div><dt>Pendingin (AC)</dt>{' '}<dd>{`${fmt1(b.coolingKw)} kW`}</dd></div>{' '}
+          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt>{' '}<dd>{`${fmt1(b.supportKw)} kW`}</dd></div>{' '}
+          <div className="total"><dt>Total gedung</dt>{' '}<dd>{`${fmt1(b.totalKw)} kW`}</dd></div>
+        </dl>{' '}
+        <p className="formula">{`PUE = total gedung ÷ listrik server = ${fmt1(b.totalKw)} ÷ ${fmt1(b.itKw)} = ${pue}`}</p>{' '}
         <p className="hint">PUE membandingkan total listrik gedung dengan listrik untuk server. Semakin dekat ke 1, semakin hemat. Contoh: PUE 1,5 berarti dari 150 kW listrik, 100 kW untuk server dan 50 kW untuk pendingin dan pendukung.</p>
-      </section>
+      </section>{' '}
 
       <section>
-        <h3>Peringatan aktif</h3>
+        <h3>Peringatan aktif</h3>{' '}
         {b.alerts.length === 0 ? (
           <p className="all-ok"><StatusText status="normal" /> Semua normal</p>
         ) : (
@@ -60,24 +60,24 @@ export function Dashboard() {
             {b.alerts.map((a, i) => (
               <li key={i}>
                 <button type="button" className="alert-row" onClick={() => select(a.device)}>
-                  <StatusText status={a.status} compact />
+                  <StatusText status={a.status} compact />{' '}
                   <span>{a.text}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </section>{' '}
 
       <section>
-        <h3>Grafik 3 menit terakhir</h3>
-        <LineChart title="Suhu ruangan" unit="°C" data={history.map((h) => h.temp)} color="#2f8cff" />
+        <h3>Grafik 3 menit terakhir</h3>{' '}
+        <LineChart title="Suhu ruangan" unit="°C" data={history.map((h) => h.temp)} color="#2f8cff" />{' '}
         <LineChart title="Total daya gedung" unit="kW" data={history.map((h) => h.power)} color="#d97706" />
-      </section>
+      </section>{' '}
 
       <section>
-        <h3>Uptime (lama menyala tanpa putus)</h3>
-        <p className="uptime">{`Layanan sudah menyala tanpa putus selama ${START_DAYS} hari ${hours} jam ${mins} menit.`}</p>
+        <h3>Uptime (lama menyala tanpa putus)</h3>{' '}
+        <p className="uptime">{`Layanan sudah menyala tanpa putus selama ${START_DAYS} hari ${hours} jam ${mins} menit.`}</p>{' '}
         <p className="hint">{sc.power !== 'normal' ? 'Walau PLN padam, uptime tidak terputus karena UPS dan generator mengambil alih.' : 'Uptime terputus hanya kalau layanan benar-benar mati, bukan saat PLN padam, karena ada UPS dan generator.'}</p>
       </section>
     </div>
@@ -87,8 +87,8 @@ export function Dashboard() {
 function Kpi({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="kpi">
-      <span className="kpi-label">{label}</span>
-      <span className="kpi-value">{value}</span>
+      <span className="kpi-label">{label}</span>{' '}
+      <span className="kpi-value">{value}</span>{' '}
       <span className="kpi-sub">{sub}</span>
     </div>
   )
@@ -122,8 +122,8 @@ export function LineChart({ title, unit, data, color }: { title: string; unit: s
             <line x1={L} x2={W - 12} y1={y(v)} y2={y(v)} className="grid" />
             <text x={L - 8} y={y(v)} textAnchor="end" dominantBaseline="central" className="tick">{fmt1(v)}</text>
           </g>
-        ))}
-        <text x={L} y={H - 9} className="tick">3 menit lalu</text>
+        ))}{' '}
+        <text x={L} y={H - 9} className="tick">3 menit lalu</text>{' '}
         <text x={W - 12} y={H - 9} textAnchor="end" className="tick">sekarang</text>
         <polyline points={pts} fill="none" stroke={color} strokeWidth={3} strokeLinejoin="round" />
         <circle cx={x(data.length - 1)} cy={y(last)} r={4} fill={color} />

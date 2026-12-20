@@ -110,7 +110,7 @@ export function SandboxPanel() {
   if (active) {
     return (
       <div className="panel-body">
-        <h2 id="panel-title">Sandbox</h2>
+        <h2 id="panel-title">Sandbox</h2>{' '}
         <p>Sandbox tidak bisa dipakai saat misi berjalan, supaya angka misi tidak berubah. Selesaikan atau keluar dari misi dulu.</p>
       </div>
     )
@@ -119,26 +119,26 @@ export function SandboxPanel() {
   return (
     <div className="panel-body">
       <header className="panel-head">
-        <span className="dev-icon"><Icon name="sandbox" size={26} /></span>
-        <div><h2 id="panel-title">Sandbox: coba tambah rak dan server</h2><p className="sub">Hanya percobaan. Tidak mengubah progres misi dan kuis.</p></div>
-      </header>
+        <span className="dev-icon"><Icon name="sandbox" size={26} /></span>{' '}
+        <div><h2 id="panel-title">Sandbox: coba tambah rak dan server</h2>{' '}<p className="sub">Hanya percobaan. Tidak mengubah progres misi dan kuis.</p></div>
+      </header>{' '}
       <section className="rack-count">
-        <h3>Jumlah rak</h3>
-        <p className="score-big"><span className="lead">{`${racksNow.length} rak`}</span> <span className="lead hint">{`dari batas ${limits.max} rak`}</span></p>
-        <p className="hint">{`Batas ${limits.max} rak dipilih dari yang paling kecil: lantai muat ${limits.bySpace} rak, UPS ${UPS_CAPACITY_KW} kW cukup untuk ${limits.byPower} rak, dan 2 AC (${2} × ${CRAC_CAPACITY_KW} kW, AC ketiga hanya cadangan) cukup untuk ${limits.byCooling} rak. Hitungannya menganggap setiap rak nanti terisi rata-rata ${fmt2(limits.avgKw)} kW seperti rak sekarang.`}</p>
+        <h3>Jumlah rak</h3>{' '}
+        <p className="score-big"><span className="lead">{`${racksNow.length} rak`}</span> <span className="lead hint">{`dari batas ${limits.max} rak`}</span></p>{' '}
+        <p className="hint">{`Batas ${limits.max} rak dipilih dari yang paling kecil: lantai muat ${limits.bySpace} rak, UPS ${UPS_CAPACITY_KW} kW cukup untuk ${limits.byPower} rak, dan 2 AC (${2} × ${CRAC_CAPACITY_KW} kW, AC ketiga hanya cadangan) cukup untuk ${limits.byCooling} rak. Hitungannya menganggap setiap rak nanti terisi rata-rata ${fmt2(limits.avgKw)} kW seperti rak sekarang.`}</p>{' '}
         <div className="btn-grid">
-          <button type="button" className="btn" onClick={addRack} disabled={atMax} aria-describedby={atMax ? 'alasan-rak' : undefined}><Icon name="plus" size={18} /> Tambah rak</button>
+          <button type="button" className="btn" onClick={addRack} disabled={atMax} aria-describedby={atMax ? 'alasan-rak' : undefined}><Icon name="plus" size={18} /> Tambah rak</button>{' '}
           <button type="button" className="btn btn-ghost" onClick={removeRack} disabled={!sc.extraRacks} aria-describedby={!sc.extraRacks ? 'alasan-hapus' : undefined}><Icon name="minus" size={18} /> Hapus rak terakhir yang ditambah</button>
-        </div>
-        {atMax && <p id="alasan-rak" className="hint"><Icon name="warn" size={16} />{` Tombol tambah rak mati karena batas ${limits.max} rak sudah tercapai: ${limitWhy}.`}</p>}
+        </div>{' '}
+        {atMax && <p id="alasan-rak" className="hint"><Icon name="warn" size={16} />{` Tombol tambah rak mati karena batas ${limits.max} rak sudah tercapai: ${limitWhy}.`}</p>}{' '}
         {!sc.extraRacks && <p id="alasan-hapus" className="hint"><Icon name="info" size={16} /> Hanya rak baru dari sandbox yang bisa dihapus. Delapan rak awal tetap terpasang.</p>}
-      </section>
+      </section>{' '}
       <label className="field">
         <span>Pilih rak untuk diisi</span>
         <select value={rackId} onChange={(e) => { setRackId(e.target.value); setMsg(null) }} name="pilih-rak">
           {racksNow.map((r) => <option key={r.id} value={r.id}>{`${r.name}: ${b.racks[r.id].usedU} dari ${RACK_U}U, ${fmt2(b.racks[r.id].kw)} kW`}</option>)}
         </select>
-      </label>
+      </label>{' '}
       <div className="btn-grid">
         {ADDABLE.map((t) => {
           const full = findSlot(units, UNIT_TYPES[t].size) === null
@@ -147,10 +147,10 @@ export function SandboxPanel() {
               <Icon name="plus" size={18} />{` Tambah ${UNIT_TYPES[t].label} (${fmt2(UNIT_TYPES[t].kw)} kW, ${UNIT_TYPES[t].size}U)`}
             </button>
           )
-        })}
-        <button type="button" className="btn btn-ghost" onClick={removeLast} disabled={!extra.length}><Icon name="minus" size={18} /> Lepas yang terakhir ditambah</button>
+        })}{' '}
+        <button type="button" className="btn btn-ghost" onClick={removeLast} disabled={!extra.length}><Icon name="minus" size={18} /> Lepas yang terakhir ditambah</button>{' '}
         <button type="button" className="btn btn-ghost" onClick={resetAll}><Icon name="reset" size={18} /> Kembalikan semua rak</button>
-      </div>
+      </div>{' '}
       {(() => {
         const blocked = ADDABLE.filter((t) => findSlot(units, UNIT_TYPES[t].size) === null)
         if (!blocked.length) return null
@@ -163,24 +163,24 @@ export function SandboxPanel() {
         return blocked.map((t) => (
           <p key={t} id={`alasan-${t}`} className="hint"><Icon name="warn" size={16} />{` Tidak bisa menambah ${UNIT_TYPES[t].label}: ${DEVICE_MAP[rackId].name} tidak punya ${UNIT_TYPES[t].size}U kosong yang bersebelahan (${rs.usedU} dari ${RACK_U}U terisi). Pilih rak lain atau lepas unit dulu.`}</p>
         ))
-      })()}
-      <p aria-live="polite" className="hint">{msg}</p>
+      })()}{' '}
+      <p aria-live="polite" className="hint">{msg}</p>{' '}
       <div className="capbars">
-        <CapBar label={`Unit ${DEVICE_MAP[rackId].name}`} value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />
-        <CapBar label="Daya rak (PDU)" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />
-        <CapBar label="Beban UPS" value={b.upsLoadKw} max={UPS_CAPACITY_KW} text={`${fmt1(b.upsLoadKw)} dari ${UPS_CAPACITY_KW} kW`} />
+        <CapBar label={`Unit ${DEVICE_MAP[rackId].name}`} value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />{' '}
+        <CapBar label="Daya rak (PDU)" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />{' '}
+        <CapBar label="Beban UPS" value={b.upsLoadKw} max={UPS_CAPACITY_KW} text={`${fmt1(b.upsLoadKw)} dari ${UPS_CAPACITY_KW} kW`} />{' '}
         <CapBar label="Pendingin" value={b.heatKw} max={b.coolingCapacityKw} text={`${fmt1(b.heatKw)} dari ${fmt1(b.coolingCapacityKw)} kW`} />
-      </div>
+      </div>{' '}
       <section aria-live="polite" className="sb-status">
-        <h3>Peringatan seluruh ruangan</h3>
-        {room.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>Tidak ada gangguan di rak mana pun, UPS, maupun pendingin.</span></p> : (
-          <ul className="alerts">{room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /><span>{w.text}</span></li>)}</ul>
+        <h3>Peringatan seluruh ruangan</h3>{' '}
+        {room.length === 0 ? <p className="all-ok"><StatusText status="normal" />{' '}<span>Tidak ada gangguan di rak mana pun, UPS, maupun pendingin.</span></p> : (
+          <ul className="alerts">{room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>)}</ul>
+        )}{' '}
+        <h3>{`Rak terpilih: ${rackName}`}</h3>{' '}
+        {warnings.length === 0 ? <p className="all-ok"><StatusText status="normal" />{' '}<span>{`${rackName} masih dalam batas aman.`}</span></p> : (
+          <ul className="alerts">{warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact />{' '}<span>{w.text}</span></li>)}</ul>
         )}
-        <h3>{`Rak terpilih: ${rackName}`}</h3>
-        {warnings.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>{`${rackName} masih dalam batas aman.`}</span></p> : (
-          <ul className="alerts">{warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /><span>{w.text}</span></li>)}</ul>
-        )}
-      </section>
+      </section>{' '}
       <RackView rack={rack} compact />
     </div>
   )

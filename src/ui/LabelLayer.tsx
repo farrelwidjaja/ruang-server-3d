@@ -63,8 +63,8 @@ export function LabelLayer() {
           style={{ transform: 'translate(-9999px,-9999px)' }}
           onClick={e.device ? (ev) => { ev.stopPropagation(); if (!useStore.getState().tour.active) useStore.getState().select(e.device!) } : undefined}
         >
-          <span className="tag-name">{e.icon && <Icon name={e.icon} size={15} />}<span className="full">{e.text}</span><span className="short">{e.short}</span></span>
-          {e.status && e.status !== 'normal' && <StatusText status={e.status} compact />}
+          <span className="tag-name">{e.icon && <Icon name={e.icon} size={15} />}{' '}<span className="full">{e.text}</span>{' '}<span className="short">{e.short}</span></span>{' '}
+          {e.status && e.status !== 'normal' && <StatusText status={e.status} compact />}{' '}
           {e.detail && <span className="tag-detail">{e.detail}</span>}
         </div>
       ))}

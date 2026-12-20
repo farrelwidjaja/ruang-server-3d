@@ -121,39 +121,39 @@ export function DevicePanel() {
   return (
     <div className="panel-body">
       <header className="panel-head">
-        <span className="dev-icon"><Icon name={KIND_ICON[d.kind]} size={26} /></span>
+        <span className="dev-icon"><Icon name={KIND_ICON[d.kind]} size={26} /></span>{' '}
         <div>
-          <h2 id="panel-title">{d.name}</h2>
+          <h2 id="panel-title">{d.name}</h2>{' '}
           <StatusText status={status} />
         </div>
-      </header>
+      </header>{' '}
       {rack && rs && rs.notes.length > 0 && (
         <ul className="notes">{rs.notes.map((n) => <li key={n}><Icon name={rs.status === 'gangguan' ? 'stop' : 'warn'} size={16} /> {n}</li>)}</ul>
-      )}
+      )}{' '}
       <section className="explain">
-        <h3>Fungsinya apa?</h3>
-        <p>{d.what}</p>
-        <h3>Perumpamaannya</h3>
+        <h3>Fungsinya apa?</h3>{' '}
+        <p>{d.what}</p>{' '}
+        <h3>Perumpamaannya</h3>{' '}
         <p>{d.analogy}</p>
-      </section>
+      </section>{' '}
       {['ups', 'battery', 'ats', 'generator', 'pdu'].includes(d.kind) && (
         <section>
-          <h3>Rantai listrik</h3>
+          <h3>Rantai listrik</h3>{' '}
           <PowerChain />
         </section>
-      )}
+      )}{' '}
       <section>
-        <h3>Angka penting</h3>
+        <h3>Angka penting</h3>{' '}
         <dl className="metrics">
           {deviceMetrics(id, b, sc).map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            <div key={k}><dt>{k}</dt>{' '}<dd>{v}</dd></div>
           ))}
         </dl>
-      </section>
+      </section>{' '}
       <section className="broken">
-        <h3>Kalau ini rusak, apa yang terjadi?</h3>
+        <h3>Kalau ini rusak, apa yang terjadi?</h3>{' '}
         <p>{d.ifBroken}</p>
-      </section>
+      </section>{' '}
       {rack && <RackView rack={rack} />}
     </div>
   )
@@ -189,19 +189,19 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
   const sel = units.find((x) => x.id === selectedUnit)
   return (
     <section className="rackview">
-      <h3>{`Tampak depan ${rack.name}`}</h3>
+      <h3>{`Tampak depan ${rack.name}`}</h3>{' '}
       <div className="capbars">
-        <CapBar label="Unit terisi" value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />
+        <CapBar label="Unit terisi" value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />{' '}
         <CapBar label="Daya" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />
-      </div>
-      <p className="hint">{`Klik satu unit untuk melihat penjelasannya. Di belakang rak ada dua PDU (jalur A dan B), masing-masing menanggung sekitar ${fmt2(rs.kw / 2)} kW.`}</p>
+      </div>{' '}
+      <p className="hint">{`Klik satu unit untuk melihat penjelasannya. Di belakang rak ada dua PDU (jalur A dan B), masing-masing menanggung sekitar ${fmt2(rs.kw / 2)} kW.`}</p>{' '}
       <ol className="rack-units" aria-label={`Isi ${rack.name} dari atas ke bawah`}>
         {rows.map((row) => {
           if (row.kind === 'empty') {
             const n = row.top - row.bottom + 1
             return (
               <li key={`e${row.top}`} className="ru ru-empty" style={{ minHeight: `${Math.min(n, 3) * 26}px` }}>
-                <span className="ru-u">{row.bottom === row.top ? `U${row.top}` : `U${row.bottom}–${row.top}`}</span>
+                <span className="ru-u">{row.bottom === row.top ? `U${row.top}` : `U${row.bottom}–${row.top}`}</span>{' '}
                 <span className="ru-name">{`Kosong — bisa diisi server baru (${n}U)`}</span>
               </li>
             )
@@ -221,18 +221,18 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
                 <span className="ru-band" style={{ background: UNIT_KIND_STYLE[t.kind].color }} aria-hidden="true" />
                 <span className="ru-u">{`U${t.size > 1 ? `${row.unit.bottom}–${top}` : top}`}</span>
                 <Icon name={UNIT_KIND_STYLE[t.kind].icon} size={15} />
-                <span className="ru-name">{row.unit.name}</span>
+                <span className="ru-name">{row.unit.name}</span>{' '}
                 <StatusText status={st} compact />
               </button>
             </li>
           )
         })}
-      </ol>
+      </ol>{' '}
       <ul className="unit-legend" aria-label="Arti warna pita unit">
         {(['server', 'switch', 'storage', 'panel'] as const).map((k) => (
           <li key={k}><span className="ru-band" style={{ background: UNIT_KIND_STYLE[k].color }} aria-hidden="true" /><Icon name={UNIT_KIND_STYLE[k].icon} size={14} /> {UNIT_KIND_STYLE[k].word}</li>
         ))}
-      </ul>
+      </ul>{' '}
       {sel && !compact && <UnitDetail rack={rack} unit={sel} />}
     </section>
   )
@@ -245,15 +245,15 @@ function UnitDetail({ rack, unit }: { rack: RackDef; unit: RackUnit }) {
   const st = unitStatus(rack, unit, sc)
   return (
     <div className="unit-detail" role="region" aria-label={`Detail ${unit.name}`}>
-      <h4>{unit.name}</h4>
-      <StatusText status={st} />
-      <p><strong>Fungsinya:</strong> {info.what}</p>
-      <p><strong className="lead">Perumpamaannya:</strong> {info.analogy}</p>
+      <h4>{unit.name}</h4>{' '}
+      <StatusText status={st} />{' '}
+      <p><strong>Fungsinya:</strong> {info.what}</p>{' '}
+      <p><strong className="lead">Perumpamaannya:</strong> {info.analogy}</p>{' '}
       <dl className="metrics">
-        <div><dt>Jenis</dt><dd>{t.label}</dd></div>
-        <div><dt>Tinggi</dt><dd>{`${t.size}U (±${fmt1(t.size * U_CM)} cm)`}</dd></div>
-        <div><dt>Daya</dt><dd>{st === 'gangguan' && t.kind === 'server' && unitDown(rack, unit, sc) ? '0,00 kW (mati)' : `${fmt2(t.kw)} kW`}</dd></div>
-      </dl>
+        <div><dt>Jenis</dt>{' '}<dd>{t.label}</dd></div>{' '}
+        <div><dt>Tinggi</dt>{' '}<dd>{`${t.size}U (±${fmt1(t.size * U_CM)} cm)`}</dd></div>{' '}
+        <div><dt>Daya</dt>{' '}<dd>{st === 'gangguan' && t.kind === 'server' && unitDown(rack, unit, sc) ? '0,00 kW (mati)' : `${fmt2(t.kw)} kW`}</dd></div>
+      </dl>{' '}
       <p><strong>Kalau rusak:</strong> {info.broken}</p>
     </div>
   )
@@ -264,10 +264,10 @@ export function CapBar({ label, value, max, text }: { label: string; value: numb
   const st: Status = value > max ? 'gangguan' : pct >= 90 ? 'peringatan' : 'normal'
   return (
     <div className="capbar">
-      <div className="capbar-top"><span>{label}</span><span className="num">{text}</span></div>
+      <div className="capbar-top"><span>{label}</span>{' '}<span className="num">{text}</span></div>{' '}
       <div className={`capbar-track st-${st}`} role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Number(value.toFixed(2))} aria-label={`${label}: ${text}`}>
         <div className="capbar-fill" style={{ width: `${pct}%` }} />
-      </div>
+      </div>{' '}
       {st !== 'normal' && <StatusText status={st} compact />}
     </div>
   )

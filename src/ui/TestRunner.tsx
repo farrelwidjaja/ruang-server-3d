@@ -151,10 +151,10 @@ export default function TestRunner() {
   const failed = rows.filter((r) => !r.pass)
   return (
     <div className="test-runner" data-done={done ? 'ya' : 'belum'}>
-      <h2>Uji kamera otomatis</h2>
-      <p className="test-status"><strong>{status}</strong> (lebar layar {typeof window !== 'undefined' ? window.innerWidth : 0} px)</p>
-      {done && <p>Gagal: {failed.length ? failed.map((r) => r.name).join(' | ') : 'tidak ada'}</p>}
-      <p className="test-legend">Kotak biru putus-putus: area layar yang tidak tertutup panel atau kartu. Kotak hijau atau merah: batas subjek.</p>
+      <h2>Uji kamera otomatis</h2>{' '}
+      <p className="test-status"><strong>{status}</strong> (lebar layar {typeof window !== 'undefined' ? window.innerWidth : 0} px)</p>{' '}
+      {done && <p>Gagal: {failed.length ? failed.map((r) => r.name).join(' | ') : 'tidak ada'}</p>}{' '}
+      <p className="test-legend">Kotak biru putus-putus: area layar yang tidak tertutup panel atau kartu. Kotak hijau atau merah: batas subjek.</p>{' '}
       <div className="test-grid">
         {rows.map((r) => (
           <figure key={r.name} className={r.pass ? 'ok' : 'bad'}>

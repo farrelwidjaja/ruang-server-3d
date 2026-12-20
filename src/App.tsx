@@ -90,49 +90,49 @@ export function App() {
 
   return (
     <div className={`app ${panelOpen ? 'has-panel' : ''} ${webgl ? 'is-3d' : 'is-2d'} ${walking ? 'is-walking' : ''}`}>
-      <a className="skip" href="#panel-utama">Lewati ke panel penjelasan</a>
-      <TopBar />
+      <a className="skip" href="#panel-utama">Lewati ke panel penjelasan</a>{' '}
+      <TopBar />{' '}
       <main className="stage" tabIndex={-1} aria-label="Ruangan data center">
-        <h1 className="sr-only">Ruang Server 3D — Jelajahi Data Center</h1>
+        <h1 className="sr-only">Ruang Server 3D — Jelajahi Data Center</h1>{' '}
         {/* ringkasan teks untuk pembaca layar, setara isi adegan */}
         <div className="sr-only">
           <p>{`Ruangan berisi ${DEVICES.filter((d) => d.kind === 'rack').length} rak server dalam dua baris yang saling berhadapan, tiga AC ruangan, UPS dengan baterai, panel listrik, generator di luar gedung, ruang pantau NOC, pintu kartu akses, kamera CCTV, detektor asap, dan pemadam gas. Daftar lengkap ada di tombol Daftar.`}</p>
-        </div>
+        </div>{' '}
         {ready && webgl && (
           <Suspense fallback={<div className="loading">Menyiapkan ruangan 3D…</div>}>
             <Scene />
           </Suspense>
-        )}
-        {ready && webgl && <LabelLayer />}
+        )}{' '}
+        {ready && webgl && <LabelLayer />}{' '}
         {ready && !webgl && (
           <div className="plan-main">
-            <p className="plan-note"><Icon name="info" size={16} /> Tampilan denah dari atas (browser ini tidak menampilkan 3D).</p>
+            <p className="plan-note"><Icon name="info" size={16} /> Tampilan denah dari atas (browser ini tidak menampilkan 3D).</p>{' '}
             <Floorplan mode="full" />
           </div>
-        )}
+        )}{' '}
         {ready && webgl && mapOpen && (
           <div className="minimap" data-reserve aria-label="Denah 2D">
             <div className="minimap-head">
-              <strong>Denah</strong>
+              <strong>Denah</strong>{' '}
               <button type="button" className="btn-icon-sm" onClick={() => useStore.getState().setMapOpen(false)} aria-label="Tutup denah"><Icon name="close" size={16} /></button>
-            </div>
+            </div>{' '}
             <Floorplan mode="mini" />
           </div>
-        )}
+        )}{' '}
         {ready && webgl && !mapOpen && (
           <button type="button" className="btn map-open" data-reserve onClick={() => useStore.getState().setMapOpen(true)}><Icon name="map" size={18} /> Denah</button>
-        )}
-        <ViewControls />
-        {!tourActive && <LayerBar />}
-        <Joystick />
-        <WalkBadge />
+        )}{' '}
+        <ViewControls />{' '}
+        {!tourActive && <LayerBar />}{' '}
+        <Joystick />{' '}
+        <WalkBadge />{' '}
         {activeMission && panel !== 'missions' && !tourActive && (
           <button type="button" className="btn btn-primary back-mission" data-reserve onClick={() => useStore.getState().setPanel('missions')}>
             <Icon name="flag" size={18} /> {`Kembali ke misi: ${missionName}`}
           </button>
-        )}
+        )}{' '}
         <TourCard />
-      </main>
+      </main>{' '}
       <aside
         id="panel-utama"
         className={`panel ${panelOpen ? 'is-open' : ''}`}
@@ -143,22 +143,22 @@ export function App() {
       >
         {panelOpen && (
           <div className="panel-top"><button type="button" className="panel-close" onClick={closePanel}><Icon name="close" size={18} /> Tutup</button></div>
-        )}
-        {panelOpen && panel === 'device' && selected && <DevicePanel />}
-        {panelOpen && panel === 'dashboard' && <Dashboard />}
+        )}{' '}
+        {panelOpen && panel === 'device' && selected && <DevicePanel />}{' '}
+        {panelOpen && panel === 'dashboard' && <Dashboard />}{' '}
         {/* panel misi tetap terpasang selama misi berjalan supaya jawabannya tidak hilang */}
         {(activeMission || (panelOpen && panel === 'missions')) && (
           <div hidden={!(panelOpen && panel === 'missions')}><MissionsPanel /></div>
-        )}
-        {panelOpen && panel === 'learn' && <LearnPanel />}
-        {panelOpen && panel === 'sandbox' && <SandboxPanel />}
-        {panelOpen && panel === 'list' && <DeviceList />}
-        {panelOpen && panel === 'legend' && <Legend />}
-        {panelOpen && panel === 'settings' && <Settings />}
+        )}{' '}
+        {panelOpen && panel === 'learn' && <LearnPanel />}{' '}
+        {panelOpen && panel === 'sandbox' && <SandboxPanel />}{' '}
+        {panelOpen && panel === 'list' && <DeviceList />}{' '}
+        {panelOpen && panel === 'legend' && <Legend />}{' '}
+        {panelOpen && panel === 'settings' && <Settings />}{' '}
         {panelOpen && panel !== 'dashboard' && <div className="panel-foot"><SimBadge /></div>}
-      </aside>
-      <Welcome />
-      {TEST_3D && TEST_RUN === 'kamera' && <Suspense fallback={null}><TestRunner /></Suspense>}
+      </aside>{' '}
+      <Welcome />{' '}
+      {TEST_3D && TEST_RUN === 'kamera' && <Suspense fallback={null}><TestRunner /></Suspense>}{' '}
       {TEST_3D && TEST_RUN === 'teks' && <Suspense fallback={null}><TextAudit /></Suspense>}
     </div>
   )
