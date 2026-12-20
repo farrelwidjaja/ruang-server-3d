@@ -25,7 +25,8 @@ function isInline(el: Element): boolean {
   const d = getComputedStyle(el).display
   const p = el.parentElement ? getComputedStyle(el.parentElement).display : ''
   if (/flex|grid/.test(p)) return false
-  return d === 'inline' || d === 'contents'
+  // inline-block (chip, lencana) ikut satu alur baris: alat pembaca teks menyambungnya dengan teks di sebelahnya
+  return d === 'inline' || d === 'contents' || d.startsWith('inline-')
 }
 
 function hidden(el: Element) {
@@ -71,7 +72,9 @@ function joins(pieces: string[]): string[] {
     const glued = tailA + headB
     const wordWord = BAD[0].test(a) && (BAD[1].test(b) || b.startsWith('('))
     const opJoin = (/[×−=+:,]$/.test(a) && new RegExp(`^${W}`, 'u').test(b)) || (BAD[0].test(a) && /^[×=]/.test(b))
-    if ((wordWord || opJoin) && !SINGLE_OK.test(glued)) found.push(`${tailA}|${headB}  ←  "${pieces.join('').slice(0, 90)}"`)
+    // tanda baca langsung disambung huruf, contoh "terjadi?Listrik" atau "rak:Generator"
+    const punctJoin = /[?!.;:,)]$/.test(a) && new RegExp(`^${W}`, 'u').test(b) && !/\d[.,]$/.test(a)
+    if ((wordWord || opJoin || punctJoin) && !SINGLE_OK.test(glued)) found.push(`${tailA}|${headB}  ←  "${pieces.join('').slice(0, 90)}"`)
   }
   return found
 }
@@ -86,6 +89,9 @@ function attrIssues(): string[] {
       for (const w of v.split(/[\s"“”'‘’(),.:;!?·/→←–—\-[\]{}…=+×÷<>|]+/)) {
         if (w && !SINGLE_OK.test(w) && /\p{Ll}{2,}\d|\d\p{Ll}{3,}|\p{Lu}{3,}\d/u.test(w)) out.push(`atribut ${a}: "${w}" dalam "${v.slice(0, 80)}"`)
       }
+      // huruf kecil langsung huruf besar (PrediksiMenurutmu) atau tanda baca langsung huruf (terjadi?Listrik)
+      const m = v.replace(/kWh?|PLN|UPS|NOC|CRAC|ATS|PDU|PUE|CCTV/g, ' ').match(/\p{Ll}\p{Lu}|[?!;:,]\p{L}|\p{L}\.\p{L}/u)
+      if (m) out.push(`atribut ${a}: "…${m[0]}…" dalam "${v.slice(0, 80)}"`)
     }
   }
   return out
@@ -99,6 +105,8 @@ function audit(): string[] {
   for (const w of all.split(/[\s"“”'‘’(),.:;!?·/→←–—\-[\]{}…=+×÷<>|]+/)) {
     if (w && !SINGLE_OK.test(w) && /\p{Ll}{2,}\d|\d\p{Ll}{3,}|\p{Lu}{3,}\d/u.test(w)) res.push(`teks terlihat: "${w}"`)
   }
+  // huruf kecil yang langsung disambung huruf besar di teks terlihat (contoh: PrediksiMenurutmu)
+  for (const m of all.replace(/kWh?|PLN|UPS|NOC|CRAC|ATS|PDU|PUE|CCTV/g, ' ').matchAll(/\S*\p{Ll}\p{Lu}\S*/gu)) res.push(`teks terlihat menempel: "${m[0]}"`)
   for (const t of Array.from(document.querySelectorAll('svg text'))) {
     const s = t.textContent ?? ''
     if (/\p{L}\d|\d\p{L}{3,}/u.test(s.replace(/\b(?:[A-B][1-6]|U\d+|\d+U)\b/g, ''))) res.push(`teks denah: "${s}"`)
