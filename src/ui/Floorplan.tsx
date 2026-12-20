@@ -360,6 +360,15 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
           )
         })}
         {/* label digambar setelah semua kotak, supaya tidak tertutup */}
+        {/* penanda kamera digambar sebelum label, supaya label tetap terbaca bila kerucutnya lewat di atasnya */}
+        {webgl && (
+          <g ref={camG} className="plan-cam" aria-hidden="true">
+            <g transform={`scale(${camScale})`}>
+              <path d="M0 0 L-1 -2.4 L1 -2.4 Z" fill="#ff7a1a" opacity={0.4} stroke="#c2410c" strokeWidth={0.05} />
+              <circle r={0.3} fill="#ff7a1a" stroke="#111" strokeWidth={0.07} />
+            </g>
+          </g>
+        )}
         {labels.map((l) => <PlanLabel key={l.key} x={l.x} y={l.y} text={l.text} sub={l.sub} status={l.status} fs={l.fs} inside={l.inside} focus={l.focus} />)}
         {/* rak sempit: tanda status digambar paling akhir, di luar rak, supaya tidak tertutup lorong */}
         {smallRacks && devices.filter((d) => d.kind === 'rack' && focus !== d.id).map((d) => {
@@ -374,14 +383,6 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
             </g>
           )
         })}
-        {webgl && (
-          <g ref={camG} className="plan-cam" aria-hidden="true">
-            <g transform={`scale(${camScale})`}>
-              <path d="M0 0 L-1 -2.4 L1 -2.4 Z" fill="#ff7a1a" opacity={0.4} stroke="#c2410c" strokeWidth={0.05} />
-              <circle r={0.3} fill="#ff7a1a" stroke="#111" strokeWidth={0.07} />
-            </g>
-          </g>
-        )}
         {outside && <text ref={outText} x={outside.x} y={outside.y} fontSize={fs} stroke="#ffffff" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round" className="plan-area" textAnchor="middle" dominantBaseline="central">Luar gedung</text>}
       </svg>
       <div ref={tools} className="plan-tools" data-reserve>
