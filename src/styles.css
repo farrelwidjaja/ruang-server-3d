@@ -399,6 +399,9 @@ button.ru:hover { border-color: var(--orange); }
   .vbtn .vlabel-short { display: inline; }
   .vbtn .icon { width: 18px; height: 18px; }
   .minimap { top: 62px; width: min(300px, calc(100% - 16px)); left: 8px; }
+  /* di ponsel, denah kecil disembunyikan sementara panel terbuka supaya label perangkat terpilih tidak tertutup;
+     denah muncul lagi begitu panel ditutup */
+  .has-panel .minimap { display: none; }
   .map-open { top: 62px; left: 8px; }
   .back-mission { top: 62px; left: auto; right: 8px; transform: none; max-width: calc(100% - 120px); font-size: 14px; }
   .layerbar { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
