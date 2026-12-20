@@ -188,7 +188,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   }
   const hitsCtl = (r: { x: number; y: number; w: number; h: number }) =>
     Math.abs(r.x - ctl.x) < (r.w + ctl.w) / 2 && Math.abs(r.y - ctl.y) < (r.h + ctl.h) / 2
-  const awayFromCtl = (h: number) => (mode === 'mini' ? ctl.y - ctl.h / 2 - h / 2 - fs * 0.2 : ctl.y + ctl.h / 2 + h / 2 + fs * 0.2)
+  const awayFromCtl = (h: number) => (mode === 'mini' ? ctl.y - ctl.h / 2 - h / 2 - fs * 0.45 : ctl.y + ctl.h / 2 + h / 2 + fs * 0.45)
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = activeDevices(sc).filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
     // perangkat yang sedang dipilih digambar paling akhir supaya tidak tertutup lorong
@@ -241,6 +241,11 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       if (inside && (Math.abs(lx - cxView) > visW / 2 - sz.w / 2 || Math.abs(ly - cyView) > visH / 2 - sz.h / 2)) return
       const r = { x: lx, y: ly, ...sz }
       if (!inside && hitsCtl(r)) r.y = awayFromCtl(sz.h)
+      // penunjuk arah di tepi (→ / ←) boleh bergeser sedikit supaya dua penunjuk tidak saling menutup
+      if (off !== 0 && !free(r)) {
+        const step = (sz.h + pad * 2) * (mode === 'mini' ? -1 : 1)
+        for (let i = 1; i <= 3 && !free(r); i++) r.y = clampY(r.y + step, sz.h)
+      }
       if (!isFocus && !free(r)) return
       placed.push(r)
       labels.push({ key: d.id, text, sub, status: inside && smallRacks ? 'normal' : st, fs: f, inside, focus: isFocus, ...r })
