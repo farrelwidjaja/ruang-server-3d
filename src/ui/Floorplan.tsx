@@ -28,6 +28,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const [view, setView] = useState({ k: 1, x: 0, y: 0 })
   const svg = useRef<SVGSVGElement>(null)
   const camG = useRef<SVGGElement>(null)
+  const outText = useRef<SVGTextElement>(null)
+  const outRef = useRef<{ x: number; y: number; yAlt: number; w: number; h: number } | null>(null)
   // bagian denah yang terlihat dan ukuran segitiga kamera, dibaca oleh pembaru posisi kamera
   const visRef = useRef({ x0: VB.x, x1: VB.x + VB.w, y0: VB.y, y1: VB.y + VB.h, m: 0.3 })
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null)
@@ -63,6 +65,13 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       const x = fit(camRuntime.x, vr.x0, vr.x1)
       const z = fit(camRuntime.z, vr.y0, vr.y1)
       camG.current.setAttribute('transform', `translate(${x} ${z}) rotate(${(-camRuntime.yaw * 180) / Math.PI + 180})`)
+      // "Luar gedung" tidak boleh tertutup kerucut: bila penanda dekat, tulisan pindah ke tempat cadangan
+      const o = outRef.current
+      if (o && outText.current) {
+        const r = vr.m * 1.05
+        const near = (y: number) => Math.abs(x - o.x) < o.w / 2 + r && Math.abs(z - y) < o.h / 2 + r
+        outText.current.setAttribute('y', String(near(o.y) && !near(o.yAlt) ? o.yAlt : o.y))
+      }
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
@@ -165,8 +174,9 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   // ukuran penanda kamera tetap di layar, berapa pun zoomnya
   const camScale = fs * 2.2
   visRef.current = { x0: cxView - visW / 2, x1: cxView + visW / 2, y0: cyView - visH / 2, y1: cyView + visH / 2, m: camScale * 2.5 }
-  const clampY = (y: number, h: number) => Math.min(cyView + visH / 2 - h / 2 - fs * 0.3, Math.max(cyView - visH / 2 + h / 2 + fs * 0.3, y))
-  const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - fs * 0.3, Math.max(cxView - visW / 2 + w / 2 + fs * 0.3, x))
+  const edge = fs * 0.6
+  const clampY = (y: number, h: number) => Math.min(cyView + visH / 2 - h / 2 - edge, Math.max(cyView - visH / 2 + h / 2 + edge, y))
+  const clampX = (x: number, w: number) => Math.min(cxView + visW / 2 - w / 2 - edge, Math.max(cxView - visW / 2 + w / 2 + edge, x))
   const smallRacks = 0.6 * pxPerUnit < 28
   // perangkat kecil (PDU, switch, jalur kabel) hanya digambar saat sedang dipilih atau disorot
   const devices = activeDevices(sc).filter((d) => (focus === d.id || !HIDDEN_IN_PLAN.has(d.kind === 'core' ? d.id : d.kind)) && !(mode === 'mini' && d.kind === 'person'))
@@ -178,35 +188,26 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
   const labels: L[] = []
   {
     const placed: Array<{ x: number; y: number; w: number; h: number }> = []
-    const pad = fs * 0.12
+    const pad = fs * 0.3
     const free = (r: { x: number; y: number; w: number; h: number }) => !placed.some((p) => r.x - r.w / 2 < p.x + p.w / 2 + pad && r.x + r.w / 2 + pad > p.x - p.w / 2 && r.y - r.h / 2 < p.y + p.h / 2 + pad && r.y + r.h / 2 + pad > p.y - p.h / 2)
     const sizeOf = (text: string, sub: string | undefined, f: number, inside?: boolean) => ({
-      w: Math.max(text.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * f * 0.6 + f * 0.8,
+      w: Math.max(text.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * f * 0.64 + f * 0.8,
       h: f * (sub && !inside ? 2.5 : 1.5),
     })
     const order = [...devices].sort((a, b2) => (b2.id === focus ? 1 : 0) - (a.id === focus ? 1 : 0) || b2.priority - a.priority)
-    // baris rak yang sempit diberi satu label per baris
-    if (smallRacks) {
-      for (const [row, z] of [['A', -1.15], ['B', 1.15]] as const) {
-        const count = devices.filter((d) => d.kind === 'rack' && d.id.startsWith(`rak-${row.toLowerCase()}`)).length
-        const text = `Rak ${row}1–${row}${count}`
-        const sz = sizeOf(text, undefined, fs)
-        const y = z < 0 ? z - 0.55 - sz.h / 2 - fs * 0.15 : z + 0.55 + sz.h / 2 + fs * 0.15
-        const r = { x: clampX(-1.15, sz.w), y: clampY(y, sz.h), ...sz }
-        placed.push(r)
-        labels.push({ key: `row-${row}`, text, status: 'normal', fs, ...r })
-      }
-    }
-    for (const d of order) {
+    // zoom paling kecil: hanya label penting (rak, AC, UPS, generator, NOC); yang lain muncul lagi saat diperbesar
+    const minZoom = k <= 1.15 && !(mode === 'full' && size.w > 700)
+    const placeDevice = (d: (typeof devices)[number]) => {
       const [x, z, w, h] = d.plan
       const isFocus = focus === d.id
-      if (d.kind === 'rack' && smallRacks && !isFocus) continue
+      if (d.kind === 'rack' && smallRacks && !isFocus) return
+      if (minZoom && !isFocus && d.priority < 3) return
       const st = deviceStatus(d.id, b, sc)
       const rs = b.racks[d.id]
       const inside = d.kind === 'rack' && !isFocus
       const off = x > cxView + visW / 2 ? 1 : x < cxView - visW / 2 ? -1 : 0
       const offY = z > cyView + visH / 2 || z < cyView - visH / 2
-      if (offY && !isFocus) continue
+      if (offY && !isFocus) return
       // di dalam kotak rak yang sempit cukup kodenya (A1); di luar kotak selalu nama lengkap
       const nm = inside ? d.name.replace('Rak ', '') : d.short
       const text = off === 1 ? `${nm} →` : off === -1 ? `← ${nm}` : nm
@@ -214,8 +215,8 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       const f = inside ? fs * 0.85 : fs
       const subText = rs && (isFocus || k >= 2.4) ? `${rs.usedU}U · ${fmt2(rs.kw)} kW` : undefined
       // di dalam kotak rak, angka hanya ditulis bila muat utuh di lebar rak
-      const sub = subText && inside && subText.length * f * 0.72 * 0.6 > w - f * 0.3 ? undefined : subText
-      if (inside && (nm.length + mark.length) * f * 0.6 > w - f * 0.2) continue
+      const sub = subText && inside && subText.length * f * 0.72 * 0.64 > w - f * 0.3 ? undefined : subText
+      if (inside && (nm.length + mark.length) * f * 0.64 > w - f * 0.2) return
       const sz = sizeOf(text + mark, sub, f, inside)
       const y = inside || d.kind.startsWith('aisle') ? z
         : d.kind === 'rack' ? (z < 0 ? z - h / 2 - sz.h / 2 - fs * 0.2 : z + h / 2 + sz.h / 2 + fs * 0.2)
@@ -226,13 +227,42 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
       const lx = inside ? lx0 : clampX(lx0, sz.w)
       const ly = inside ? y : clampY(y, sz.h)
       // label di dalam rak yang tidak muat utuh di bingkai tidak digambar, supaya tidak ada tulisan terpotong
-      if (inside && (Math.abs(lx - cxView) > visW / 2 - sz.w / 2 || Math.abs(ly - cyView) > visH / 2 - sz.h / 2)) continue
+      if (inside && (Math.abs(lx - cxView) > visW / 2 - sz.w / 2 || Math.abs(ly - cyView) > visH / 2 - sz.h / 2)) return
       const r = { x: lx, y: ly, ...sz }
-      if (!isFocus && !free(r)) continue
+      if (!isFocus && !free(r)) return
       placed.push(r)
       labels.push({ key: d.id, text, sub, status: inside && smallRacks ? 'normal' : st, fs: f, inside, focus: isFocus, ...r })
     }
+    // perangkat yang dipilih ditata paling dulu, lalu label baris rak menghindarinya
+    const first = order.find((d) => d.id === focus)
+    if (first) placeDevice(first)
+    // baris rak yang sempit diberi satu label per baris
+    if (smallRacks) {
+      for (const [row, z] of [['A', -1.15], ['B', 1.15]] as const) {
+        const rowRacks = devices.filter((d) => d.kind === 'rack' && d.id.startsWith(`rak-${row.toLowerCase()}`))
+        const text = `Rak ${row}1–${row}${rowRacks.length}`
+        const sz = sizeOf(text, undefined, fs)
+        const y = z < 0 ? z - 0.55 - sz.h / 2 - fs * 0.15 : z + 0.55 + sz.h / 2 + fs * 0.15
+        // coba di tengah baris, lalu digeser ke kiri atau ke kanan bila tertutup label rak yang dipilih
+        const xs = [-1.15, -1.15 - sz.w * 0.75, -1.15 + sz.w * 0.75, -1.15 - sz.w * 1.2, -1.15 + sz.w * 1.2]
+        const spot = xs.map((x) => ({ x: clampX(x, sz.w), y: clampY(y, sz.h), ...sz })).find((r) => free(r))
+        if (!spot) continue
+        placed.push(spot)
+        labels.push({ key: `row-${row}`, text, status: 'normal', fs, ...spot })
+      }
+    }
+    for (const d of order) if (d.id !== focus) placeDevice(d)
   }
+
+  // tulisan "Luar gedung": satu baris di halaman luar, hanya bila halaman luar terlihat.
+  // Ada dua tempat (bawah dan atas halaman); penanda kamera mendorongnya ke tempat yang kosong.
+  const outW = (11 + 0.42) * fs * 0.64
+  const outRight = cxView + visW / 2
+  const outside = outRight - ROOM.maxX < outW + fs ? null : {
+    x: Math.min(outRight - outW / 2 - edge, Math.max(ROOM.maxX + outW / 2 + fs * 0.3, 9.9)),
+    y: clampY(5.2, fs * 1.2), yAlt: clampY(-5.55, fs * 1.2), w: outW, h: fs * 1.2,
+  }
+  outRef.current = outside
 
   return (
     <div className={`plan plan-${mode}`}>
@@ -262,16 +292,6 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
         {heatUrl && <image href={heatUrl} x={ROOM.minX} y={ROOM.minZ} width={GRID_W * CELL} height={GRID_H * CELL} preserveAspectRatio="none" opacity={0.9} />}
         {/* jendela di dinding timur */}
         <line x1={ROOM.maxX} y1={-4.4} x2={ROOM.maxX} y2={-0.4} stroke="#7cb4e6" strokeWidth={0.18} />
-        {(() => {
-          // satu baris utuh di halaman luar, selalu di dalam bingkai
-          // hanya digambar bila halaman luar memang terlihat, supaya tulisannya tidak pindah ke dalam ruangan
-          const w = 11 * fs * 0.6
-          const right = cxView + visW / 2
-          if (right - ROOM.maxX < w + fs) return null
-          const x = Math.min(right - w / 2 - fs * 0.3, Math.max(ROOM.maxX + w / 2 + fs * 0.3, 9.9))
-          return <text x={x} y={clampY(5.2, fs * 1.2)} fontSize={fs} className="plan-area" textAnchor="middle" dominantBaseline="central">Luar gedung</text>
-        })()}
-
         {/* lapisan sederhana di denah */}
         {layer === 'power' && <PowerPlan phase={sc.power} />}
         {layer === 'cooling' && <CoolingPlan failed={sc.failedCrac} standbyOn={sc.standbyOn} />}
@@ -321,6 +341,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
             </g>
           </g>
         )}
+        {outside && <text ref={outText} x={outside.x} y={outside.y} fontSize={fs} stroke="#ffffff" strokeWidth={fs * 0.28} paintOrder="stroke" strokeLinejoin="round" className="plan-area" textAnchor="middle" dominantBaseline="central">Luar gedung</text>}
       </svg>
       <div className="plan-tools" data-reserve>
         <button type="button" className="btn-icon-sm" onClick={() => zoomBy(1.4)} aria-label="Perbesar denah" title={focus ? 'Perbesar denah ke perangkat yang dipilih' : 'Perbesar denah'}><Icon name="plus" size={18} /></button>
@@ -334,7 +355,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
 function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
   const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
-  const w = Math.max(text.length + mark.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.6 + fs * 0.8
+  const w = Math.max(text.length + mark.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.64 + fs * 0.8
   const h = fs * (sub && !inside ? 2.5 : 1.5)
   return (
     <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">

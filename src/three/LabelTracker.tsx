@@ -7,6 +7,8 @@ import { useStore } from '../state/store.ts'
 
 type Rect = { x: number; y: number; w: number; h: number }
 
+/** Letak tulisan lantai di lorong (sumbu z), sama dengan di Room.tsx. */
+const FLOOR_SIGN_Z = [0, -2.4, 2.4]
 const overlaps = (a: Rect, b: Rect, pad = 3) =>
   a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
 
@@ -119,6 +121,21 @@ export function LabelTracker() {
     const rowFar: Record<string, boolean> = {}
     for (const e of rt.entries) if (e.rowGroup) rowFar[e.rowGroup] = camera.position.distanceTo(new THREE.Vector3(...e.anchor)) > ROW_FAR
     const placed: Rect[] = [...reserved.current]
+    // tulisan besar di lantai lorong (LORONG DINGIN / LORONG PANAS) dianggap terisi, supaya label tidak menutupinya
+    if (camera.position.y > 0.6) {
+      for (const z of FLOOR_SIGN_Z) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, ok = true
+        for (const [dx, dz] of [[-1.2, -0.19], [1.2, -0.19], [-1.2, 0.19], [1.2, 0.19]]) {
+          v.set(-1.15 + dx, 0.01, z + dz).project(camera)
+          if (v.z >= 1) { ok = false; break }
+          const sx = ((v.x + 1) / 2) * W
+          const sy = ((1 - v.y) / 2) * H
+          x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
+        }
+        // hanya bila tulisannya cukup besar untuk dibaca dan masih di layar
+        if (ok && x1 - x0 > 60 && x1 > 0 && x0 < W && y1 > 0 && y0 < H) placed.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+      }
+    }
     for (const it of items) {
       const el = rt.els.get(it.e.id)
       const line = rt.lines.get(it.e.id)
