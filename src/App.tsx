@@ -128,7 +128,7 @@ export function App() {
         <WalkBadge />
         {activeMission && panel !== 'missions' && !tourActive && (
           <button type="button" className="btn btn-primary back-mission" data-reserve onClick={() => useStore.getState().setPanel('missions')}>
-            <Icon name="flag" size={18} /> Kembali ke misi: {missionName}
+            <Icon name="flag" size={18} /> {`Kembali ke misi: ${missionName}`}
           </button>
         )}
         <TourCard />

@@ -40,7 +40,7 @@ export function MissionsPanel() {
         <span className="dev-icon"><Icon name="flag" size={26} /></span>
         <div><h2 id="panel-title">Misi insiden</h2><p className="sub">Kamu petugas jaga. Tangani kejadian di ruangan ini.</p></div>
       </header>
-      <p className="progress-line" aria-live="polite">Progres: <strong>{done} dari {MISSIONS.length}</strong> misi selesai</p>
+      <p className="progress-line" aria-live="polite">{`Progres: ${done} dari ${MISSIONS.length} misi selesai`}</p>
       <ol className="mission-list">
         {MISSIONS.map((m, i) => {
           const p = progress[m.id]
@@ -139,12 +139,12 @@ function MissionRunner({ mission }: { mission: Mission }) {
       <div className="panel-body">
         <header className="panel-head">
           <span className="dev-icon ok"><Icon name="check" size={26} /></span>
-          <div><h2 id="panel-title" ref={heading} tabIndex={-1}>Misi selesai: {mission.title}</h2></div>
+          <div><h2 id="panel-title" ref={heading} tabIndex={-1}>{`Misi selesai: ${mission.title}`}</h2></div>
         </header>
-        <p className="score-big">Skor: <strong>{total}</strong> dari 100</p>
+        <p className="score-big"><strong className="lead">{`Skor: ${total}`}</strong> <span className="lead">dari 100</span></p>
         <p className="status status-normal"><Icon name="check" size={16} /> Selesai, tersimpan di browser ini</p>
         <h3>Cara menghitung skor</h3>
-        <p className="score-formula">{STEP_SCORE.base} − ({wrongAll} jawaban kurang tepat × {STEP_SCORE.wrong}) − ({hintsAll} petunjuk × {STEP_SCORE.hint}) = <strong>{raw >= STEP_SCORE.min ? total : `${raw}, dinaikkan ke skor terendah ${STEP_SCORE.min}`}</strong></p>
+        <p className="score-formula">{`${STEP_SCORE.base} − (${wrongAll} jawaban kurang tepat × ${STEP_SCORE.wrong}) − (${hintsAll} petunjuk × ${STEP_SCORE.hint}) = ${raw >= STEP_SCORE.min ? total : `${raw}, dinaikkan ke skor terendah ${STEP_SCORE.min}`}`}</p>
         <ul className="score-steps">
           {log.map((l, i) => <li key={i}>{`Langkah ${i + 1}: ${l.wrong} jawaban kurang tepat, ${l.hints} petunjuk`}</li>)}
         </ul>
@@ -195,7 +195,7 @@ function MissionRunner({ mission }: { mission: Mission }) {
           {step.hints.slice(0, hints).map((h, i) => <p key={i} className="hint-line"><Icon name="hint" size={16} />{` Petunjuk ${i + 1}: ${h}`}</p>)}
           {hints < step.hints.length && (
             <button type="button" className="btn btn-ghost" onClick={() => setHints(hints + 1)}>
-              <Icon name="hint" size={18} /> Minta petunjuk ({hints + 1} dari {step.hints.length})
+              <Icon name="hint" size={18} /> {`Minta petunjuk (${hints + 1} dari ${step.hints.length})`}
             </button>
           )}
         </div>

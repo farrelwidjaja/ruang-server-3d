@@ -51,9 +51,9 @@ function Concepts() {
         <li key={c.id} className="concept">
           <h3>{c.title}</h3>
           <p>{c.body}</p>
-          <p className="analogy"><strong>Perumpamaannya:</strong> {c.analogy}</p>
+          <p className="analogy"><strong className="lead">Perumpamaannya:</strong> {c.analogy}</p>
           <button type="button" className="btn" onClick={() => showInRoom(c.target, c.layer)}>
-            <Icon name="orbit" size={18} /> Lihat di ruangan <span className="sr-only">: {DEVICE_MAP[c.target]?.name}</span>
+            <Icon name="orbit" size={18} /> Lihat di ruangan <span className="sr-only">{`: ${DEVICE_MAP[c.target]?.name}`}</span>
           </button>
         </li>
       ))}
@@ -72,10 +72,10 @@ function Glossary() {
         <span>Cari istilah</span>
         <input type="search" name="cari-istilah" autoComplete="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Misalnya: UPS, PUE, N+1…" />
       </label>
-      <p className="hint" aria-live="polite">{items.length} istilah{q ? ` cocok dengan “${q}”` : ''}</p>
+      <p className="hint" aria-live="polite">{`${items.length} istilah${q ? ` cocok dengan “${q}”` : ''}`}</p>
       {items.length === 0 && (
         <div className="notfound">
-          <p>Belum ketemu istilah “{q}”. Mungkin maksudmu salah satu ini:</p>
+          <p>{`Belum ketemu istilah “${q}”. Mungkin maksudmu salah satu ini:`}</p>
           <div className="chips">
             {suggestGlossary(q, GLOSSARY.map(([t]) => t)).map((t) => <button key={t} type="button" className="chip" onClick={() => setQ(t)}>{t}</button>)}
           </div>
@@ -99,7 +99,7 @@ function Quiz() {
     return (
       <div className="quiz">
         <h3 ref={head} tabIndex={-1}>Kuis selesai</h3>
-        <p className="score-big">Skor akhir: <strong>{score} dari {QUIZ.length}</strong></p>
+        <p className="score-big"><span className="lead">Skor akhir:</span> <strong className="lead">{`${score} dari ${QUIZ.length}`}</strong></p>
         <p>{score === QUIZ.length ? 'Sempurna! Kamu sudah paham dasar-dasar data center.' : score >= QUIZ.length * 0.7 ? 'Bagus! Sebagian besar sudah kamu kuasai.' : 'Tidak apa-apa. Coba ikuti tur sekali lagi, lalu ulangi kuisnya.'}</p>
         <button type="button" className="btn btn-primary" onClick={() => { setI(0); setAnswer(null); setScore(0); setDone(false) }}>Ulangi kuis</button>
       </div>

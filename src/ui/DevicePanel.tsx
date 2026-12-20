@@ -194,7 +194,7 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
         <CapBar label="Unit terisi" value={rs.usedU} max={RACK_U} text={`${rs.usedU} dari ${RACK_U}U`} />
         <CapBar label="Daya" value={rs.kw} max={RACK_POWER_LIMIT} text={`${fmt2(rs.kw)} dari ${fmt1(RACK_POWER_LIMIT)} kW`} />
       </div>
-      <p className="hint">Klik satu unit untuk melihat penjelasannya. Di belakang rak ada dua PDU (jalur A dan B), masing-masing menanggung sekitar {fmt2(rs.kw / 2)} kW.</p>
+      <p className="hint">{`Klik satu unit untuk melihat penjelasannya. Di belakang rak ada dua PDU (jalur A dan B), masing-masing menanggung sekitar ${fmt2(rs.kw / 2)} kW.`}</p>
       <ol className="rack-units" aria-label={`Isi ${rack.name} dari atas ke bawah`}>
         {rows.map((row) => {
           if (row.kind === 'empty') {
@@ -202,7 +202,7 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
             return (
               <li key={`e${row.top}`} className="ru ru-empty" style={{ minHeight: `${Math.min(n, 3) * 26}px` }}>
                 <span className="ru-u">U{row.bottom === row.top ? row.top : `${row.bottom}–${row.top}`}</span>
-                <span className="ru-name">Kosong — bisa diisi server baru ({n}U)</span>
+                <span className="ru-name">{`Kosong — bisa diisi server baru (${n}U)`}</span>
               </li>
             )
           }
@@ -219,9 +219,9 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
                 aria-pressed={selectedUnit === row.unit.id}
               >
                 <span className="ru-band" style={{ background: UNIT_KIND_STYLE[t.kind].color }} aria-hidden="true" />
-                <span className="ru-u">U{t.size > 1 ? `${row.unit.bottom}–${top}` : top}</span>
+                <span className="ru-u">{`U${t.size > 1 ? `${row.unit.bottom}–${top}` : top}`}</span>
                 <Icon name={UNIT_KIND_STYLE[t.kind].icon} size={15} />
-                <span className="ru-name">{row.unit.name}{row.unit.sandbox ? ' (baru)' : ''}</span>
+                <span className="ru-name">{row.unit.name}</span>
                 <StatusText status={st} compact />
               </button>
             </li>
@@ -248,7 +248,7 @@ function UnitDetail({ rack, unit }: { rack: RackDef; unit: RackUnit }) {
       <h4>{unit.name}</h4>
       <StatusText status={st} />
       <p><strong>Fungsinya:</strong> {info.what}</p>
-      <p><strong>Perumpamaannya:</strong> {info.analogy}</p>
+      <p><strong className="lead">Perumpamaannya:</strong> {info.analogy}</p>
       <dl className="metrics">
         <div><dt>Jenis</dt><dd>{t.label}</dd></div>
         <div><dt>Tinggi</dt><dd>{`${t.size}U (±${fmt1(t.size * U_CM)} cm)`}</dd></div>

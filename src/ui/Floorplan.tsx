@@ -181,7 +181,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
     const pad = fs * 0.12
     const free = (r: { x: number; y: number; w: number; h: number }) => !placed.some((p) => r.x - r.w / 2 < p.x + p.w / 2 + pad && r.x + r.w / 2 + pad > p.x - p.w / 2 && r.y - r.h / 2 < p.y + p.h / 2 + pad && r.y + r.h / 2 + pad > p.y - p.h / 2)
     const sizeOf = (text: string, sub: string | undefined, f: number, inside?: boolean) => ({
-      w: Math.max(text.length, sub && !inside ? sub.length * 0.72 : 0) * f * 0.6 + f * 0.8,
+      w: Math.max(text.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * f * 0.6 + f * 0.8,
       h: f * (sub && !inside ? 2.5 : 1.5),
     })
     const order = [...devices].sort((a, b2) => (b2.id === focus ? 1 : 0) - (a.id === focus ? 1 : 0) || b2.priority - a.priority)
@@ -334,7 +334,7 @@ export function Floorplan({ mode }: { mode: 'mini' | 'full' }) {
 
 function PlanLabel({ x, y, text, sub, status, fs, inside, focus }: { x: number; y: number; text: string; sub?: string; status: string; fs: number; inside?: boolean; focus?: boolean }) {
   const mark = status === 'gangguan' ? ' ✕' : status === 'peringatan' ? ' ▲' : ''
-  const w = Math.max(text.length + mark.length, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.6 + fs * 0.8
+  const w = Math.max(text.length + mark.length + (text.split(' ').length - 1) * 0.42, sub && !inside ? sub.length * 0.72 : 0) * fs * 0.6 + fs * 0.8
   const h = fs * (sub && !inside ? 2.5 : 1.5)
   return (
     <g transform={`translate(${x} ${y})`} className="plan-label" pointerEvents="none">

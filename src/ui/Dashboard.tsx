@@ -47,7 +47,7 @@ export function Dashboard() {
           <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt><dd>{`${fmt1(b.supportKw)} kW`}</dd></div>
           <div className="total"><dt>Total gedung</dt><dd>{`${fmt1(b.totalKw)} kW`}</dd></div>
         </dl>
-        <p className="formula">PUE = total gedung ÷ listrik server = {fmt1(b.totalKw)} ÷ {fmt1(b.itKw)} = <strong>{pue}</strong></p>
+        <p className="formula">{`PUE = total gedung ÷ listrik server = ${fmt1(b.totalKw)} ÷ ${fmt1(b.itKw)} = ${pue}`}</p>
         <p className="hint">PUE membandingkan total listrik gedung dengan listrik untuk server. Semakin dekat ke 1, semakin hemat. Contoh: PUE 1,5 berarti dari 150 kW listrik, 100 kW untuk server dan 50 kW untuk pendingin dan pendukung.</p>
       </section>
 
@@ -77,7 +77,7 @@ export function Dashboard() {
 
       <section>
         <h3>Uptime (lama menyala tanpa putus)</h3>
-        <p className="uptime">Layanan sudah menyala tanpa putus selama <strong>{`${START_DAYS} hari ${hours} jam ${mins} menit`}</strong>.</p>
+        <p className="uptime">{`Layanan sudah menyala tanpa putus selama ${START_DAYS} hari ${hours} jam ${mins} menit.`}</p>
         <p className="hint">{sc.power !== 'normal' ? 'Walau PLN padam, uptime tidak terputus karena UPS dan generator mengambil alih.' : 'Uptime terputus hanya kalau layanan benar-benar mati, bukan saat PLN padam, karena ada UPS dan generator.'}</p>
       </section>
     </div>
@@ -112,7 +112,7 @@ export function LineChart({ title, unit, data, color }: { title: string; unit: s
   const last = data[data.length - 1]
   return (
     <figure className="chart">
-      <figcaption>{`${title}: sekarang `}<strong>{`${fmt1(last)} ${unit}`}</strong></figcaption>
+      <figcaption>{`${title}: sekarang ${fmt1(last)} ${unit}`}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} 3 menit terakhir, dari ${fmt1(data[0])} sampai ${fmt1(last)} ${unit}`}>
         <text x={8} y={16} className="tick unit">{`Satuan: ${unit}`}</text>
         <line x1={L} y1={T} x2={L} y2={H - B} className="axis" />

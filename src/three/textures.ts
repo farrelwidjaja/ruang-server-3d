@@ -10,7 +10,7 @@ function canvas(w: number, h: number) {
   c.height = h
   const g = c.getContext('2d')!
   // spasi antarkata sedikit dilebarkan supaya tulisan papan nama tidak terbaca menempel
-  if ('wordSpacing' in g) (g as CanvasRenderingContext2D & { wordSpacing: string }).wordSpacing = '0.12em'
+  if ('wordSpacing' in g) (g as CanvasRenderingContext2D & { wordSpacing: string }).wordSpacing = '0.25em'
   return { c, g }
 }
 

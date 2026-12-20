@@ -38,7 +38,7 @@ export function TopBar() {
     <header className="topbar" data-reserve>
       <a className="brand" href="/" aria-label="Ruang Server 3D, halaman awal">
         <span className="brand-mark" aria-hidden="true"><Icon name="rack" size={20} /></span>
-        <span className="brand-text">Ruang Server<b>{' 3D'}</b></span>
+        <span className="brand-text">Ruang Server <b className="lead">3D</b></span>
       </a>
       <Search />
       <button type="button" className="btn btn-primary tour-btn" onClick={startTour}><Icon name="play" size={18} /> Mulai tur</button>
@@ -111,7 +111,7 @@ function Search() {
             </ul>
           ) : (
             <div className="no-hit" role="status">
-              <p><strong>Tidak ada perangkat yang cocok</strong> dengan “{q}”.</p>
+              <p>{`Tidak ada perangkat yang cocok dengan “${q}”.`}</p>
               <p>Coba kata ini:</p>
               <div className="chips">
                 {suggest(q).map((s) => <button key={s} type="button" className="chip" onClick={() => { setQ(s); setActive(0); input.current?.focus() }}>{s}</button>)}
@@ -187,7 +187,7 @@ export function LayerBar() {
 const POWER_STAGE = {
   normal: { title: 'Listrik normal', text: 'Listrik dari PLN masuk ke UPS, lalu ke PDU di tiap rak. Generator siaga sebagai cadangan, baterai UPS penuh.' },
   'pln-padam': { title: 'Tahap 1: PLN padam, baterai UPS mengambil alih', text: 'Aliran dari PLN berhenti (tanda silang). Server tetap hidup dari baterai UPS (garis hijau). Generator sedang dinyalakan.' },
-  generator: { title: 'Tahap 2: generator mengambil alih', text: 'Generator → ATS (saklar otomatis) → UPS → PDU → Rak. Baterai UPS diisi ulang.' },
+  generator: { title: 'Tahap 2: generator mengambil alih', text: 'Generator → ATS (saklar otomatis) → UPS → PDU → Rak.' },
 } as const
 
 function LayerCard() {
@@ -280,7 +280,7 @@ export function TourCard() {
       </div>
       <h2 id="tour-title" ref={head} tabIndex={-1}>{step.title}</h2>
       <p>{step.body}</p>
-      {step.analogy && <p className="analogy"><strong>Perumpamaannya:</strong> {step.analogy}</p>}
+      {step.analogy && <p className="analogy"><strong className="lead">Perumpamaannya:</strong> {step.analogy}</p>}
       {last ? (
         <div className="btn-row tour-end">
           <button type="button" className="btn btn-primary" onClick={() => { stop(); useStore.getState().focusOn(null) }}>Jelajahi sendiri</button>
@@ -403,7 +403,7 @@ export function WalkBadge() {
   if (camMode !== 'walk') return null
   return (
     <div className="walk-badge" role="status">
-      <Icon name="walk" size={18} /> Mode jalan aktif{' '}
+      <Icon name="walk" size={18} /> <span>Mode jalan aktif</span>
       <button type="button" className="btn btn-sm" onClick={() => { const s = useStore.getState(); s.setCamMode('orbit'); s.focusOn(null, { instant: true }) }}>Keluar</button>
     </div>
   )

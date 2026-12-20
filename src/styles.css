@@ -20,7 +20,7 @@
 
 * { box-sizing: border-box; }
 button, input, select, textarea { word-spacing: inherit; letter-spacing: inherit; }
-.plan svg, .plan svg text { word-spacing: normal; letter-spacing: normal; }
+.plan svg, .plan svg text { word-spacing: 0.25em; letter-spacing: normal; }
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
@@ -123,6 +123,8 @@ button { touch-action: manipulation; }
   font-size: 14px; font-weight: 750; line-height: 1.25; white-space: nowrap; will-change: transform;
 }
 .tag.is-device { cursor: pointer; }
+/* huruf tebal kecil di label 3D: spasi sebelum angka dilebarkan supaya "AC 1" tidak terbaca "AC1" */
+.tag { word-spacing: 0.22em; }
 .tag .short { display: none; }
 .tag.is-short { font-size: 14px; padding: 3px 8px; }
 .tag.is-short .full { display: none; }
@@ -459,7 +461,7 @@ button.ru:hover { border-color: var(--orange); }
 .unit-legend .ru-band { min-height: 14px; height: 14px; }
 .chain { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
 .chain-main { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; }
-.chain-main li { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); font-weight: 750; font-size: 14px; }
+.chain-main li { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 3px 11px 3px 9px; flex-shrink: 0; white-space: nowrap; border-radius: 999px; border: 1px solid var(--border); font-weight: 750; font-size: 14px; }
 .chain-main li + li { margin-left: 18px; }
 .chain-main li + li::before { content: '→'; position: absolute; left: -17px; color: var(--muted); font-weight: 700; text-decoration: none; }
 .chain-main li.is-on { background: #3a2b10; border-color: #d99a00; }
@@ -492,3 +494,6 @@ button.ru:hover { border-color: var(--orange); }
 .feedback-area { scroll-margin-top: 56px; }
 .text-audit { position: fixed; right: 8px; top: 70px; z-index: 100; width: min(520px, 90vw); max-height: 80vh; overflow: auto; background: #fff; color: #111; padding: 12px 14px; border-radius: 10px; font-size: 13px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
 .text-audit li { margin-bottom: 6px; }
+/* label pendek di awal kalimat (mis. "Perumpamaannya:") berdiri sebagai potongan teks sendiri, supaya
+   pembaca layar dan alat salin teks tetap memberi spasi sebelum kata berikutnya */
+.lead { display: inline-block; }

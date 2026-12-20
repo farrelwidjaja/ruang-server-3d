@@ -62,6 +62,16 @@ for (const f of files('src')) {
         }
       }
     }
+    // teks yang dipecah React menjadi beberapa potongan (teks biasa bersebelahan dengan {ekspresi}):
+    // alat pembaca teks yang memotong spasi tepi tiap potongan akan menyambungnya tanpa spasi
+    if (ts.isJsxElement(n)) {
+      const kids = n.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()) && !(ts.isJsxExpression(c) && (!c.expression || /^['"`]\s*['"`]$/.test(c.expression.getText()))))
+      for (let i = 1; i < kids.length; i++) {
+        const a = kids[i - 1], b2 = kids[i]
+        const textish = (c: ts.Node) => ts.isJsxText(c) || (ts.isJsxExpression(c) && !!c.expression && !ts.isJsxElement(c.expression) && !ts.isJsxSelfClosingElement(c.expression) && !ts.isConditionalExpression(c.expression) && !ts.isBinaryExpression(c.expression) && !ts.isCallExpression(c.expression) || (ts.isJsxExpression(c) && !!c.expression && ts.isCallExpression(c.expression) && /^(fmt\d|String|Math)/.test(c.expression.expression.getText())))
+        if (textish(a) && textish(b2) && (ts.isJsxText(a) || ts.isJsxText(b2))) problems.push(`${line()}: teks terpecah "${a.getText().trim().slice(-25)}" + "${b2.getText().trim().slice(0, 25)}"`)
+      }
+    }
     ts.forEachChild(n, visit)
   }
   visit(src)

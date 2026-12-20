@@ -45,6 +45,8 @@ interface State {
   // simulasi
   scenario: Scenario
   live: Live
+  /** Arah isi baterai UPS pada detik terakhir: naik saat diisi ulang, turun saat dipakai. */
+  batteryTrend: 'naik' | 'turun' | 'tetap'
   b: Building
   history: HistoryPoint[]
   // misi
@@ -128,6 +130,7 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   scenario: BASE_SCENARIO,
   live: initialLive,
+  batteryTrend: 'tetap',
   b: building(BASE_SCENARIO, initialLive),
   history: initialHistory,
   activeMission: null,
@@ -169,7 +172,7 @@ export const useStore = create<State>((set, get) => ({
   },
   resetScenario: () => {
     const live = { ...get().live, heatOffset: 0, batteryPct: 100 }
-    set({ scenario: BASE_SCENARIO, live, b: building(BASE_SCENARIO, live) })
+    set({ scenario: BASE_SCENARIO, live, b: building(BASE_SCENARIO, live), batteryTrend: 'tetap' })
   },
   setBattery: (pct) => {
     const live = { ...get().live, batteryPct: pct }
@@ -189,7 +192,8 @@ export const useStore = create<State>((set, get) => ({
     const b = building(scenario, nl)
     const lastT = history[history.length - 1]?.t ?? -99
     const h = nl.t - lastT >= HISTORY_STEP ? [...history, { t: nl.t, temp: b.roomTemp, power: b.totalKw }].slice(-36) : history
-    set({ live: nl, b, history: h })
+    const batteryTrend = Math.round(batteryPct) > Math.round(live.batteryPct) ? 'naik' : Math.round(batteryPct) < Math.round(live.batteryPct) ? 'turun' : batteryPct > live.batteryPct ? 'naik' : batteryPct < live.batteryPct ? 'turun' : 'tetap'
+    set({ live: nl, b, history: h, batteryTrend })
   },
   setActiveMission: (id) => set({ activeMission: id, missionRun: get().missionRun + 1 }),
   recordMission: (id, score) => {

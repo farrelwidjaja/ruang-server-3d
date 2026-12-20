@@ -67,10 +67,10 @@ export function Legend() {
       <section>
         <h3>Lapisan</h3>
         <ul className="legend">
-          <li><span className="sw sw-power" /> <strong>Listrik:</strong> garis kuning dengan panah bergerak = aliran listrik PLN → UPS → PDU → Rak. Hijau = listrik dari baterai UPS. Abu-abu putus-putus = jalur tidak dipakai. Tanda silang merah = jalur terputus.</li>
-          <li><span className="sw sw-cold" /> <strong>Pendingin:</strong> biru = udara dingin dari AC ke lorong dingin dan depan rak. <span className="sw sw-hot" /> Merah-oranye = udara panas dari belakang rak kembali ke AC.</li>
-          <li><span className="sw sw-net" /> <strong>Jaringan:</strong> kuning = kabel ke Switch Utama 1, biru muda = kabel ke Switch Utama 2, ungu = kabel antar-switch utama.</li>
-          <li><span className="sw sw-sec" /> <strong>Keamanan:</strong> kerucut oranye tipis = area pantauan CCTV; cincin oranye = detektor asap, pembaca kartu, dan pemadam gas.</li>
+          <li><span className="sw sw-power" /> <strong className="lead">Listrik:</strong> garis kuning dengan panah bergerak = aliran listrik PLN → UPS → PDU → Rak. Hijau = listrik dari baterai UPS. Abu-abu putus-putus = jalur tidak dipakai. Tanda silang merah = jalur terputus.</li>
+          <li><span className="sw sw-cold" /> <strong className="lead">Pendingin:</strong> biru = udara dingin dari AC ke lorong dingin dan depan rak. <span className="sw sw-hot" /> Merah-oranye = udara panas dari belakang rak kembali ke AC.</li>
+          <li><span className="sw sw-net" /> <strong className="lead">Jaringan:</strong> kuning = kabel ke Switch Utama 1, biru muda = kabel ke Switch Utama 2, ungu = kabel antar-switch utama.</li>
+          <li><span className="sw sw-sec" /> <strong className="lead">Keamanan:</strong> kerucut oranye tipis = area pantauan CCTV; cincin oranye = detektor asap, pembaca kartu, dan pemadam gas.</li>
         </ul>
       </section>
       <section>

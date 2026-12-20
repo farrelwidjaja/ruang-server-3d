@@ -42,7 +42,7 @@ export const MISSIONS: Mission[] = [
     setup: { power: 'pln-padam' },
     focus: 'ups',
     layer: 'power',
-    intro: (b) => `Tiba-tiba lampu indikator PLN padam. Lihat lapisan Listrik: aliran dari PLN berhenti (tanda silang merah), dan aliran ke rak sekarang berwarna hijau dari baterai UPS. Baterai UPS sekarang ${b.batteryPct}% dan terus berkurang selama PLN padam (angka ini sama dengan label UPS di ruangan).`,
+    intro: () => `Tiba-tiba lampu indikator PLN padam. Lihat lapisan Listrik: aliran dari PLN berhenti (tanda silang merah), dan aliran ke rak sekarang berwarna hijau dari baterai UPS. Isi baterai UPS terus berkurang selama PLN padam. Angka persennya selalu terbaru di label UPS dan di rantai listrik di bawah ini.`,
     steps: [
       {
         kind: 'prediksi',
@@ -74,7 +74,7 @@ export const MISSIONS: Mission[] = [
           'Mesinnya ada di luar gedung dan memakai solar.',
           'Generator menyala, lalu ATS memindahkan sumber listrik ke generator.',
         ],
-        explain: () => 'Benar. Lihat ruangan: generator sudah menyala dan aliran listrik kembali kuning dari generator. Urutannya: PLN padam → baterai UPS menahan → generator menyala → ATS memindahkan beban ke generator → UPS mengisi baterainya lagi. Jalur listriknya sekarang: Generator → ATS → UPS → PDU → Rak.',
+        explain: () => 'Benar. Lihat ruangan: generator sudah menyala dan aliran listrik kembali kuning dari generator. Urutannya: PLN padam → baterai UPS menahan → generator menyala → ATS memindahkan beban ke generator → UPS mulai mengisi baterainya lagi. Jalur listriknya sekarang: Generator → ATS → UPS → PDU → Rak. Begitu angka baterai mulai naik, rantai listrik di atas menulis "diisi ulang".',
         after: { power: 'generator' },
         focus: 'generator',
         subjects: ['generator', 'ats'],

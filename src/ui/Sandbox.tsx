@@ -83,17 +83,29 @@ export function SandboxPanel() {
     ? `pendingin hanya cukup untuk ${limits.byCooling} rak`
     : limits.reason === 'listrik' ? `UPS hanya cukup untuk ${limits.byPower} rak` : `lantai hanya muat ${limits.bySpace} rak`
 
-  const warnings: Array<{ status: 'peringatan' | 'gangguan'; text: string }> = []
-  // ambang sama dengan bilah kapasitas di bawahnya (90% = peringatan)
+  type Warn = { status: 'peringatan' | 'gangguan'; text: string }
+  const rackName = DEVICE_MAP[rackId].name
+  // status rak yang sedang dipilih (ambang sama dengan bilah kapasitas di bawahnya, 90% = peringatan)
+  const warnings: Warn[] = []
   if (rs.usedU >= RACK_U) warnings.push({ status: 'peringatan', text: `Rak penuh: ${rs.usedU} dari ${RACK_U}U terisi` })
   else if (rs.usedU >= RACK_U * 0.9) warnings.push({ status: 'peringatan', text: `Rak hampir penuh: ${rs.usedU} dari ${RACK_U}U terisi` })
   if (rs.kw > RACK_POWER_LIMIT) warnings.push({ status: 'gangguan', text: `Daya ${fmt2(rs.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
   else if (rs.kw >= RACK_POWER_LIMIT * 0.9) warnings.push({ status: 'peringatan', text: `Daya rak ${fmt2(rs.kw)} kW, mendekati batas PDU (${fmt1(RACK_POWER_LIMIT)} kW)` })
-  if (b.upsLoadKw > UPS_CAPACITY_KW) warnings.push({ status: 'gangguan', text: `Beban UPS ${fmt1(b.upsLoadKw)} kW melebihi kemampuan UPS (${UPS_CAPACITY_KW} kW)` })
-  else if (b.upsLoadPct >= 90) warnings.push({ status: 'peringatan', text: `Beban UPS ${b.upsLoadPct}%, mendekati batas` })
-  if (b.heatKw > b.coolingCapacityKw) warnings.push({ status: 'gangguan', text: `Pendingin tidak lagi cukup: panas ${fmt1(b.heatKw)} kW, kemampuan AC ${fmt1(b.coolingCapacityKw)} kW. Suhu akan naik melewati batas aman.` })
-  else if (b.heatKw > b.coolingCapacityKw * 0.9) warnings.push({ status: 'peringatan', text: `Pendingin hampir penuh: ${fmt1(b.heatKw)} dari ${fmt1(b.coolingCapacityKw)} kW` })
   if (rs.inlet >= 27) warnings.push({ status: 'peringatan', text: `Udara masuk rak ${fmt1(rs.inlet)}°C, di atas batas aman 27°C` })
+  // status seluruh ruangan: rak lain yang melanggar batas, UPS, dan pendingin, apa pun rak yang dipilih
+  const room: Warn[] = []
+  for (const r of racksNow) {
+    if (r.id === rackId) continue
+    const o = b.racks[r.id]
+    if (!o) continue
+    if (o.kw > RACK_POWER_LIMIT) room.push({ status: 'gangguan', text: `${r.name}: daya ${fmt2(o.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
+    if (o.inlet >= 27) room.push({ status: 'peringatan', text: `${r.name}: udara masuk ${fmt1(o.inlet)}°C, di atas batas aman 27°C` })
+  }
+  if (b.upsLoadKw > UPS_CAPACITY_KW) room.push({ status: 'gangguan', text: `Beban UPS ${fmt1(b.upsLoadKw)} kW melebihi kemampuan UPS (${UPS_CAPACITY_KW} kW)` })
+  else if (b.upsLoadPct >= 90) room.push({ status: 'peringatan', text: `Beban UPS ${b.upsLoadPct}%, mendekati batas` })
+  if (b.heatKw > b.coolingCapacityKw) room.push({ status: 'gangguan', text: `Pendingin tidak lagi cukup: panas ${fmt1(b.heatKw)} kW, kemampuan AC ${fmt1(b.coolingCapacityKw)} kW. Suhu akan naik melewati batas aman.` })
+  else if (b.heatKw > b.coolingCapacityKw * 0.9) room.push({ status: 'peringatan', text: `Pendingin hampir penuh: ${fmt1(b.heatKw)} dari ${fmt1(b.coolingCapacityKw)} kW` })
+  room.sort((x, y) => (x.status === y.status ? 0 : x.status === 'gangguan' ? -1 : 1))
 
   if (active) {
     return (
@@ -112,7 +124,7 @@ export function SandboxPanel() {
       </header>
       <section className="rack-count">
         <h3>Jumlah rak</h3>
-        <p className="score-big">{`${racksNow.length} rak`} <span className="hint">{`dari batas ${limits.max} rak`}</span></p>
+        <p className="score-big"><span className="lead">{`${racksNow.length} rak`}</span> <span className="lead hint">{`dari batas ${limits.max} rak`}</span></p>
         <p className="hint">{`Batas ${limits.max} rak dipilih dari yang paling kecil: lantai muat ${limits.bySpace} rak, UPS ${UPS_CAPACITY_KW} kW cukup untuk ${limits.byPower} rak, dan 2 AC (${2} × ${CRAC_CAPACITY_KW} kW, AC ketiga hanya cadangan) cukup untuk ${limits.byCooling} rak. Hitungannya menganggap setiap rak nanti terisi rata-rata ${fmt2(limits.avgKw)} kW seperti rak sekarang.`}</p>
         <div className="btn-grid">
           <button type="button" className="btn" onClick={addRack} disabled={atMax} aria-describedby={atMax ? 'alasan-rak' : undefined}><Icon name="plus" size={18} /> Tambah rak</button>
@@ -159,10 +171,14 @@ export function SandboxPanel() {
         <CapBar label="Beban UPS" value={b.upsLoadKw} max={UPS_CAPACITY_KW} text={`${fmt1(b.upsLoadKw)} dari ${UPS_CAPACITY_KW} kW`} />
         <CapBar label="Pendingin" value={b.heatKw} max={b.coolingCapacityKw} text={`${fmt1(b.heatKw)} dari ${fmt1(b.coolingCapacityKw)} kW`} />
       </div>
-      <section aria-live="polite">
-        <h3>Peringatan</h3>
-        {warnings.length === 0 ? <p><StatusText status="normal" /> Semua masih dalam batas aman.</p> : (
-          <ul className="alerts">{warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /> <span>{w.text}</span></li>)}</ul>
+      <section aria-live="polite" className="sb-status">
+        <h3>Peringatan seluruh ruangan</h3>
+        {room.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>Tidak ada gangguan di rak lain, UPS, maupun pendingin.</span></p> : (
+          <ul className="alerts">{room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /><span>{w.text}</span></li>)}</ul>
+        )}
+        <h3>{`Rak terpilih: ${rackName}`}</h3>
+        {warnings.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>{`${rackName} masih dalam batas aman.`}</span></p> : (
+          <ul className="alerts">{warnings.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /><span>{w.text}</span></li>)}</ul>
         )}
       </section>
       <RackView rack={rack} compact />
