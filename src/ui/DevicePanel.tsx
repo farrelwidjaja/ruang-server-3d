@@ -201,7 +201,7 @@ export function RackView({ rack, compact = false }: { rack: RackDef; compact?: b
             const n = row.top - row.bottom + 1
             return (
               <li key={`e${row.top}`} className="ru ru-empty" style={{ minHeight: `${Math.min(n, 3) * 26}px` }}>
-                <span className="ru-u">U{row.bottom === row.top ? row.top : `${row.bottom}–${row.top}`}</span>
+                <span className="ru-u">{row.bottom === row.top ? `U${row.top}` : `U${row.bottom}–${row.top}`}</span>
                 <span className="ru-name">{`Kosong — bisa diisi server baru (${n}U)`}</span>
               </li>
             )
