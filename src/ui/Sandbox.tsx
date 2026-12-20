@@ -92,14 +92,14 @@ export function SandboxPanel() {
   if (rs.kw > RACK_POWER_LIMIT) warnings.push({ status: 'gangguan', text: `Daya ${fmt2(rs.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
   else if (rs.kw >= RACK_POWER_LIMIT * 0.9) warnings.push({ status: 'peringatan', text: `Daya rak ${fmt2(rs.kw)} kW, mendekati batas PDU (${fmt1(RACK_POWER_LIMIT)} kW)` })
   if (rs.inlet >= 27) warnings.push({ status: 'peringatan', text: `Udara masuk rak ${fmt1(rs.inlet)}°C, di atas batas aman 27°C` })
-  // status seluruh ruangan: rak lain yang melanggar batas, UPS, dan pendingin, apa pun rak yang dipilih
+  // status seluruh ruangan: semua rak yang melanggar batas (termasuk rak terpilih), UPS, dan pendingin
   const room: Warn[] = []
   for (const r of racksNow) {
-    if (r.id === rackId) continue
     const o = b.racks[r.id]
     if (!o) continue
-    if (o.kw > RACK_POWER_LIMIT) room.push({ status: 'gangguan', text: `${r.name}: daya ${fmt2(o.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
-    if (o.inlet >= 27) room.push({ status: 'peringatan', text: `${r.name}: udara masuk ${fmt1(o.inlet)}°C, di atas batas aman 27°C` })
+    const who = r.id === rackId ? `${r.name} (rak terpilih)` : r.name
+    if (o.kw > RACK_POWER_LIMIT) room.push({ status: 'gangguan', text: `${who}: daya ${fmt2(o.kw)} kW melebihi kemampuan PDU rak (${fmt1(RACK_POWER_LIMIT)} kW)` })
+    if (o.inlet >= 27) room.push({ status: 'peringatan', text: `${who}: udara masuk ${fmt1(o.inlet)}°C, di atas batas aman 27°C` })
   }
   if (b.upsLoadKw > UPS_CAPACITY_KW) room.push({ status: 'gangguan', text: `Beban UPS ${fmt1(b.upsLoadKw)} kW melebihi kemampuan UPS (${UPS_CAPACITY_KW} kW)` })
   else if (b.upsLoadPct >= 90) room.push({ status: 'peringatan', text: `Beban UPS ${b.upsLoadPct}%, mendekati batas` })
@@ -173,7 +173,7 @@ export function SandboxPanel() {
       </div>
       <section aria-live="polite" className="sb-status">
         <h3>Peringatan seluruh ruangan</h3>
-        {room.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>Tidak ada gangguan di rak lain, UPS, maupun pendingin.</span></p> : (
+        {room.length === 0 ? <p className="all-ok"><StatusText status="normal" /><span>Tidak ada gangguan di rak mana pun, UPS, maupun pendingin.</span></p> : (
           <ul className="alerts">{room.map((w) => <li key={w.text} className="alert-row static"><StatusText status={w.status} compact /><span>{w.text}</span></li>)}</ul>
         )}
         <h3>{`Rak terpilih: ${rackName}`}</h3>
