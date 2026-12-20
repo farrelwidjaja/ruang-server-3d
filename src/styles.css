@@ -501,3 +501,16 @@ button.ru:hover { border-color: var(--orange); }
 /* label pendek di awal kalimat (mis. "Perumpamaannya:") tetap satu alur dengan teks sesudahnya, jadi spasi
    di antaranya ikut terbaca oleh pembaca layar dan alat salin teks */
 .lead { display: inline; }
+
+/* panel terbuka di layar laptop kecil atau tablet mendatar: tombol kamera diringkas supaya muat di sisi kiri
+   panel dan tidak menimpa tombol Lapisan atau isi panel */
+@media (min-width: 720px) and (max-width: 1320px) {
+  .has-panel .viewctl { right: calc(var(--panel-w) + 12px); gap: 6px; }
+  .has-panel .vbtn { flex-direction: column; justify-content: center; gap: 1px; min-height: 48px; min-width: 64px; padding: 3px 6px; font-size: 12.5px; line-height: 1.15; }
+  .has-panel .vbtn .vlabel-long { display: none; }
+  .has-panel .vbtn .vlabel-short { display: inline; }
+  .has-panel .vbtn .icon { width: 18px; height: 18px; }
+}
+@media (min-width: 720px) and (max-width: 1040px) {
+  .has-panel .viewctl { flex-direction: column; bottom: 16px; }
+}
