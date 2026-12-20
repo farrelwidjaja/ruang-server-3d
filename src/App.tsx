@@ -142,7 +142,7 @@ export function App() {
         tabIndex={-1}
       >
         {panelOpen && (
-          <button type="button" className="panel-close" onClick={closePanel}><Icon name="close" size={18} /> Tutup</button>
+          <div className="panel-top"><button type="button" className="panel-close" onClick={closePanel}><Icon name="close" size={18} /> Tutup</button></div>
         )}
         {panelOpen && panel === 'device' && selected && <DevicePanel />}
         {panelOpen && panel === 'dashboard' && <Dashboard />}
