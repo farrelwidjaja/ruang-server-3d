@@ -5,7 +5,7 @@ import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
 import { HEAT_GRADIENT, HEAT_MIN, HEAT_MAX, HEAT_TICKS } from '../sim/heat.ts'
 import { fmt2 } from '../sim/model.ts'
-import { spaced } from './text.tsx'
+import { spaced, keepUnits } from './text.tsx'
 
 const GROUPS: Array<[string, DeviceKind[]]> = [
   ['Rak server', ['rack']],
@@ -37,7 +37,7 @@ export function DeviceList() {
                 <li key={d.id}>
                   <button type="button" className="dev-row" onClick={() => select(d.id)}>
                     <Icon name={KIND_ICON[d.kind]} size={20} />
-                    <span className="dev-name">{d.name}{' '}{rs && <span className="dev-sub">{` · ${rs.usedU} dari 42U · ${fmt2(rs.kw)} kW`}</span>}</span>{' '}
+                    <span className="dev-name">{d.name}{' '}{rs && <span className="dev-sub">{keepUnits(` · ${rs.usedU} dari 42U · ${fmt2(rs.kw)} kW`)}</span>}</span>{' '}
                     <StatusText status={deviceStatus(d.id, b, sc)} compact />
                   </button>
                 </li>

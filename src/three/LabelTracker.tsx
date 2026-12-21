@@ -27,6 +27,7 @@ export function LabelTracker() {
   const { camera, size, scene } = useThree()
   const v = useMemo(() => new THREE.Vector3(), [])
   const reserved = useRef<Rect[]>([])
+  const covers = useRef<Rect[]>([])
   const frame = useRef(0)
   const lastReserve = useRef(0)
   const ray = useMemo(() => new THREE.Raycaster(), [])
@@ -43,10 +44,14 @@ export function LabelTracker() {
       lastReserve.current = now
       // area tombol dan panel yang tidak boleh ditutupi label (diukur ulang tiap 0,3 detik, juga saat bingkai jarang digambar)
       const host = document.querySelector('.stage')?.getBoundingClientRect()
-      reserved.current = Array.from(document.querySelectorAll<HTMLElement>('[data-reserve]')).map((el) => {
+      const rects = Array.from(document.querySelectorAll<HTMLElement>('[data-reserve]')).map((el) => {
         const r = el.getBoundingClientRect()
-        return { x: r.left - (host?.left ?? 0), y: r.top - (host?.top ?? 0), w: r.width, h: r.height }
-      }).filter((r) => r.w > 0 && r.h > 0)
+        return { rect: { x: r.left - (host?.left ?? 0), y: r.top - (host?.top ?? 0), w: r.width, h: r.height }, panel: el.classList.contains('panel') }
+      }).filter((r) => r.rect.w > 0 && r.rect.h > 0)
+      reserved.current = rects.map((r) => r.rect)
+      // panel penjelasan yang terbuka menutupi kanvas: perangkat yang titiknya tersembunyi di balik panel tidak diberi label,
+      // supaya label dan garis penunjuknya tidak tampil setengah tertutup di tepi panel
+      covers.current = rects.filter((r) => r.panel).map((r) => r.rect)
     }
     if (frame.current % 60 === 1) {
       // benda padat yang bisa menutupi titik label (lapisan, lantai, dan kotak klik tidak dihitung)
@@ -156,7 +161,8 @@ export function LabelTracker() {
         (it.e.rackRow && rowFar[it.e.rackRow] && (!it.e.status || it.e.status === 'normal'))
       )
       const tooFar = groupedAway || (!isFocus && it.dist > (MAX_DIST[it.e.priority] ?? Infinity))
-      if (!it.visible || !sz || tooFar || hidden.current.has(it.e.id)) {
+      const underPanel = !isFocus && covers.current.some((p) => it.ax > p.x - 4 && it.ax < p.x + p.w && it.ay > p.y && it.ay < p.y + p.h)
+      if (!it.visible || !sz || tooFar || underPanel || hidden.current.has(it.e.id)) {
         el.style.transform = 'translate(-9999px,-9999px)'
         line.setAttribute('visibility', 'hidden')
         dot.setAttribute('visibility', 'hidden')

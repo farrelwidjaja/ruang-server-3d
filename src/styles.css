@@ -333,6 +333,8 @@ button.ru:hover { border-color: var(--orange); }
 .dev-row:hover { border-color: var(--orange); }
 .dev-name { flex: 1; min-width: 0; font-weight: 650; }
 .dev-sub { color: var(--muted); font-weight: 500; font-size: 14px; }
+/* angka dan satuannya tidak dipisah ke baris berbeda ("7,85" / "kW") */
+.nw { white-space: nowrap; }
 .legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .sw { display: inline-block; width: 26px; height: 10px; border-radius: 5px; vertical-align: middle; border: 1px solid #000; }
 .sw-power { background: #f5b400; }

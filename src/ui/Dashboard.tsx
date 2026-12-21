@@ -3,7 +3,7 @@ import { fmt1, fmt2, r1 } from '../sim/model.ts'
 import { StatusText } from './Status.tsx'
 import { Icon } from './icons.tsx'
 import { PowerChain } from './PowerChain.tsx'
-import { spaced } from './text.tsx'
+import { spaced, keepUnits } from './text.tsx'
 
 const START_DAYS = 214
 
@@ -43,10 +43,10 @@ export function Dashboard() {
       <section>
         <h3>Ke mana listriknya pergi?</h3>{' '}
         <dl className="metrics">
-          <div><dt>Server di 8 rak</dt>{' '}<dd>{`${fmt1(b.itKw)} kW`}</dd></div>{' '}
-          <div><dt>Pendingin (AC)</dt>{' '}<dd>{`${fmt1(b.coolingKw)} kW`}</dd></div>{' '}
-          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt>{' '}<dd>{`${fmt1(b.supportKw)} kW`}</dd></div>{' '}
-          <div className="total"><dt>Total gedung</dt>{' '}<dd>{`${fmt1(b.totalKw)} kW`}</dd></div>
+          <div><dt>Server di 8 rak</dt>{' '}<dd>{keepUnits(`${fmt1(b.itKw)} kW`)}</dd></div>{' '}
+          <div><dt>Pendingin (AC)</dt>{' '}<dd>{keepUnits(`${fmt1(b.coolingKw)} kW`)}</dd></div>{' '}
+          <div><dt>Pendukung (lampu, NOC, keamanan, rugi UPS)</dt>{' '}<dd>{keepUnits(`${fmt1(b.supportKw)} kW`)}</dd></div>{' '}
+          <div className="total"><dt>Total gedung</dt>{' '}<dd>{keepUnits(`${fmt1(b.totalKw)} kW`)}</dd></div>
         </dl>{' '}
         <p className="formula">{`PUE = total gedung ÷ listrik server = ${fmt1(b.totalKw)} ÷ ${fmt1(b.itKw)} = ${pue}`}</p>{' '}
         <p className="hint">PUE membandingkan total listrik gedung dengan listrik untuk server. Semakin dekat ke 1, semakin hemat. Contoh: PUE 1,5 berarti dari 150 kW listrik, 100 kW untuk server dan 50 kW untuk pendingin dan pendukung.</p>

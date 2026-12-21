@@ -50,6 +50,12 @@ export function freeRect(W: number, H: number): Rect {
   return { x0, y0, x1, y1 }
 }
 
+/**
+ * Bagian area bebas yang diisi satu perangkat saat disorot. Dulu 0,62: kamera terlalu dekat, sehingga latar
+ * hanya berisi permukaan besar di belakang subjek (dinding, sisi lemari, benda transparan) dan ruangan terasa kosong.
+ * Dengan 0,5 kamera mundur sedikit: subjek tetap jelas, perangkat tetangga dan lantai ruangan ikut terlihat.
+ */
+const CLOSE_FILL = 0.5
 const MIN_D = 1.6
 const MAX_D = 60
 const EYE = 1.6
@@ -110,7 +116,7 @@ export function CameraRig() {
         ids: focusReq.ids ?? [],
         box: overview ? OVERVIEW_BOX : undefined,
         prefer: overview ? OVERVIEW : focusReq.prefer,
-        fill: overview ? 0.94 : focusReq.ids!.length > 1 ? 0.8 : 0.62,
+        fill: overview ? 0.94 : focusReq.ids!.length > 1 ? 0.8 : CLOSE_FILL,
         avoid: !overview,
       })
       const pos = res?.pos ?? OVERVIEW.pos

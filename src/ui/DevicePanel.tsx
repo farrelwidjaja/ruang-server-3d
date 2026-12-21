@@ -1,7 +1,7 @@
 import { useStore } from '../state/store.ts'
 import { DEVICE_MAP, KIND_ICON } from '../data/devices.ts'
 import { ALL_RACKS, RACK_U, RACK_POWER_LIMIT, UNIT_TYPES, UNIT_KIND_STYLE, U_CM, type RackDef, type RackUnit, type UnitKind } from '../data/racks.ts'
-import { spaced } from './text.tsx'
+import { spaced, keepUnits } from './text.tsx'
 import {
   rackUnits, unitDown, rackNetwork, fmt1, fmt2, CRAC_CAPACITY_KW, UPS_CAPACITY_KW, GENERATOR_KW, GENERATOR_TANK_L, GENERATOR_FUEL_PCT,
   STANDBY_CRAC, type Building, type Scenario, type Status,
@@ -147,7 +147,7 @@ export function DevicePanel() {
         <h3>Angka penting</h3>{' '}
         <dl className="metrics">
           {spaced(deviceMetrics(id, b, sc).map(([k, v]) => (
-            <div key={k}><dt>{k}</dt>{' '}<dd>{v}</dd></div>
+            <div key={k}><dt>{k}</dt>{' '}<dd>{keepUnits(v)}</dd></div>
           )))}
         </dl>
       </section>{' '}
@@ -252,8 +252,8 @@ function UnitDetail({ rack, unit }: { rack: RackDef; unit: RackUnit }) {
       <p><strong className="lead">Perumpamaannya:</strong> {info.analogy}</p>{' '}
       <dl className="metrics">
         <div><dt>Jenis</dt>{' '}<dd>{t.label}</dd></div>{' '}
-        <div><dt>Tinggi</dt>{' '}<dd>{`${t.size}U (±${fmt1(t.size * U_CM)} cm)`}</dd></div>{' '}
-        <div><dt>Daya</dt>{' '}<dd>{st === 'gangguan' && t.kind === 'server' && unitDown(rack, unit, sc) ? '0,00 kW (mati)' : `${fmt2(t.kw)} kW`}</dd></div>
+        <div><dt>Tinggi</dt>{' '}<dd>{keepUnits(`${t.size}U (±${fmt1(t.size * U_CM)} cm)`)}</dd></div>{' '}
+        <div><dt>Daya</dt>{' '}<dd>{keepUnits(st === 'gangguan' && t.kind === 'server' && unitDown(rack, unit, sc) ? '0,00 kW (mati)' : `${fmt2(t.kw)} kW`)}</dd></div>
       </dl>{' '}
       <p><strong>Kalau rusak:</strong> {info.broken}</p>
     </div>
@@ -265,7 +265,7 @@ export function CapBar({ label, value, max, text }: { label: string; value: numb
   const st: Status = value > max ? 'gangguan' : pct >= 90 ? 'peringatan' : 'normal'
   return (
     <div className="capbar">
-      <div className="capbar-top"><span>{label}</span>{' '}<span className="num">{text}</span></div>{' '}
+      <div className="capbar-top"><span>{label}</span>{' '}<span className="num">{keepUnits(text)}</span></div>{' '}
       <div className={`capbar-track st-${st}`} role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Number(value.toFixed(2))} aria-label={`${label}: ${text}`}>
         <div className="capbar-fill" style={{ width: `${pct}%` }} />
       </div>{' '}
