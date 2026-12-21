@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Uji lebar layar</title>
+<style>body{margin:0;background:#222;color:#fff;font-family:sans-serif}.row{display:flex;gap:16px;padding:12px;align-items:flex-start}figure{margin:0}figcaption{font-size:14px;margin-bottom:4px}iframe{border:2px solid #ff7a1a;background:#fff}</style></head>
+<body><div class="row" id="row"></div>
+<script>
+const q = new URLSearchParams(location.search)
+const widths = (q.get('w') || '320,360,390,430').split(',').map(Number).filter((n) => n >= 200 && n <= 1600)
+const h = Math.min(1200, Number(q.get('h') || 720))
+const raw = q.get('p') || '/'
+const path = /^\/[A-Za-z0-9\-_/.?=&]*$/.test(raw) && !raw.startsWith('//') ? raw : '/'
+for (const w of widths) {
+  const f = document.createElement('figure')
+  const c = document.createElement('figcaption')
+  c.textContent = w + ' × ' + h + 'px'
+  const i = document.createElement('iframe')
+  i.src = path; i.width = w; i.height = h; i.title = 'Lebar ' + w + 'px'
+  f.append(c, i)
+  document.getElementById('row').appendChild(f)
+}
+</script></body></html>
