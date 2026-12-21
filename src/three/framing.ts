@@ -241,11 +241,9 @@ export function computeFrame(a: FrameArgs): FrameResult | null {
     const r = evaluate(dir)
     tried++
     if (r.bad) continue
-    // benda yang dibuat transparan diberi bobot cukup besar: sudut yang sedikit lebih tinggi dan melihat dari atas
-    // baris seberang lebih mudah dipahami daripada sudut rendah yang menembus rak dan orang yang dibuat tembus pandang
-    const score = r.blocked * 100 + r.fg * 60 + c.cost * 0.25 + r.fade.size * 6
+    const score = r.blocked * 100 + r.fg * 60 + c.cost * 0.25 + r.fade.size * 2
     if (!best || score < best.score) best = { pos: r.pos, fade: r.fade, blocked: r.blocked, fg: r.fg, score }
-    if (r.blocked === 0 && r.fg <= 0.05 && r.fade.size === 0) break
+    if (r.blocked === 0 && r.fg <= 0.05) break
   }
   if (!best) return null
   return {
