@@ -2,6 +2,8 @@
 
 Aplikasi web 3D interaktif untuk mengenal isi data center: rak server, UPS, generator, AC ruangan (CRAC), PDU, keamanan, dan ruang pantau (NOC). Ada tur terpandu, lapisan listrik/pendingin/jaringan/keamanan, peta suhu, dashboard simulasi, lima misi insiden, kartu konsep, glosarium, kuis, dan sandbox kapasitas.
 
+Coba langsung: https://ruang-server-3d.vercel.app/
+
 Semua data di situs adalah **data simulasi untuk belajar**.
 
 ## Teknologi
